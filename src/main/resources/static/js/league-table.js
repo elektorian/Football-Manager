@@ -12,9 +12,12 @@ const LeagueTable = {
     },
 
     render(leagueData) {
+        if (!leagueData || !leagueData.teams) {
+            return '<div class="placeholder">No league data available</div>';
+        }
         const teams = [...leagueData.teams];
-        let html = `<h1 class="league-title">${this.escapeHtml(leagueData.name)}</h1>`;
-        html += `<div class="league-table-container"><table class="league-table" data-league-name="${this.escapeHtml(leagueData.name)}">`;
+        let html = `<h1 class="league-title">${this.escapeHtml(leagueData.name || 'League')}</h1>`;
+        html += `<div class="league-table-container"><table class="league-table" data-league-name="${this.escapeHtml(leagueData.name || 'League')}">`;
         html += `<thead><tr>`;
 
         const columns = [

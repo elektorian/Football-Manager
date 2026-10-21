@@ -55,18 +55,12 @@ const Router = {
     },
 
     async fetchTournamentsContent() {
-        const leagueId = 'de124c17-15e1-4e72-80a9-c4fb22d8b5f9';
-        try {
-            const res = await fetch(`/panels/tournaments/league/${leagueId}`);
-            if (!res.ok) {
-                throw new Error(`HTTP ${res.status}`);
-            }
-            const data = await res.json();
-            return LeagueTable.render(data);
-        } catch (error) {
-            console.error('[Router] fetchTournamentsContent error:', error);
-            return `<div class="error-message">Failed to load league table: ${this.escapeHtml(error.message)}</div>`;
-        }
+        const tournamentId = 'de124c17-15e1-4e72-80a9-c4fb22d8b5f9';
+        const html = TournamentsPanel.renderContent(tournamentId);
+        setTimeout(() => {
+            TournamentsPanel.loadPageContent(tournamentId);
+        }, 0);
+        return html;
     },
 
     renderContent(page, panel, content) {

@@ -480,3 +480,180 @@ body {
 .league-table tbody tr:last-child td {
     border-bottom: none;
 }
+
+/* Tournaments panel */
+.tournaments-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.tournaments-tabs {
+    display: flex;
+    border-bottom: 2px solid #cccccc;
+    gap: 0;
+}
+
+.tab-btn {
+    flex: 1;
+    padding: 10px 16px;
+    border: 1px solid #cccccc;
+    border-bottom: none;
+    background-color: #f5f5f5;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: inherit;
+    text-align: center;
+    transition: all 0.1s ease;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.tab-btn:hover {
+    background-color: #e8f4f8;
+}
+
+.tab-btn.active {
+    background-color: #ffffff;
+    border-bottom-color: #ffffff;
+    font-weight: bold;
+    margin-bottom: -2px;
+    border-bottom: 2px solid #ffffff;
+}
+
+.tab-content {
+    padding: 16px;
+    flex: 1;
+    overflow-y: auto;
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+/* Schedule controls */
+.schedule-controls {
+    display: flex;
+    gap: 32px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.selector-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.selector-label {
+    font-size: 14px;
+    color: #666;
+    font-weight: bold;
+}
+
+.selector-btn {
+    padding: 4px 8px;
+    border: 1px solid #cccccc;
+    background-color: #f5f5f5;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: inherit;
+    transition: all 0.1s ease;
+    min-width: 28px;
+    text-align: center;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.selector-btn:hover {
+    background-color: #e8f4f8;
+    border-color: #99d1ff;
+}
+
+.selector-btn:active {
+    background-color: #d0e8f0;
+}
+
+.selector-value {
+    min-width: 100px;
+    padding: 4px 8px;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* Schedule content */
+.schedule-content {
+    min-height: 200px;
+}
+
+.tournaments-panel .match-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tournaments-panel .match-row {
+    display: grid;
+    grid-template-columns: 110px 1fr auto 1fr;
+    align-items: center;
+    padding: 6px 8px;
+    font-size: 14px;
+    min-height: 36px;
+}
+
+.tournaments-panel .match-row:hover {
+    background-color: #f8f8f8;
+}
+
+.tournaments-panel .match-date {
+    color: #666;
+    font-size: 13px;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.tournaments-panel .match-teams {
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 16px;
+}
+
+.tournaments-panel .match-score {
+    grid-column: 3;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    min-width: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+
+.tournaments-panel .match-teams:last-child {
+    text-align: left;
+    padding-left: 16px;
+}
+
+.tournaments-panel .match-teams:first-child {
+    text-align: left;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+.tournaments-panel .score-home,
+.tournaments-panel .score-away {
+    display: inline-block;
+    min-width: 20px;
+    text-align: center;
+}
+
+/* League table wrapper */
+.league-table-wrapper {
+    margin-top: 16px;
+}

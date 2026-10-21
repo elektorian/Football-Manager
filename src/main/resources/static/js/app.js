@@ -2,6 +2,7 @@ const App = {
     init() {
         this.loadStoredState();
         AdvanceWidget.init();
+        TournamentsPanel.init();
         this.bindGlobalEvents();
         this.renderInitialContent();
     },
@@ -42,7 +43,7 @@ const App = {
             },
             tournaments: {
                 title: 'Tournaments',
-                content: '<div class="placeholder">Tournaments panel content</div>'
+                content: null
             },
             schedule: {
                 title: 'Schedule',
