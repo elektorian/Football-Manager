@@ -1,7 +1,6 @@
 package com.footballmanager.model.schedule.generator
 
 import com.footballmanager.model.match.MatchService
-import com.footballmanager.model.match.entity.Match
 import com.footballmanager.model.schedule.RoundService
 import com.footballmanager.model.schedule.ScheduleService
 import com.footballmanager.model.schedule.entity.Round
@@ -139,7 +138,7 @@ class LeagueScheduleGeneratorAI(
             val reference = shuffled[i % shuffled.size]
             val saturday = if (reference.dayOfWeek == DayOfWeek.SATURDAY) reference else reference.plusDays(1)
             WeekendDates(saturday = saturday, sunday = saturday.plusDays(1))
-        }
+        }.sortedBy { it.saturday }
     }
 
     private fun generateRoundRobinFirstHalf(
