@@ -18,4 +18,8 @@ class SeasonRepository {
     fun get(id: UUID): Season {
         return seasons[id]!!
     }
+
+    fun getAllSeasonsByYear(year: Int): List<Season> {
+        return seasons.values.filter { it.year == year }
+    }
 }
