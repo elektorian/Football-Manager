@@ -3,8 +3,10 @@ package com.footballmanager.time
 import com.footballmanager.messages.MessageProducer
 import com.footballmanager.model.match.MatchResultCalculator
 import com.footballmanager.model.match.repository.MatchRepository
+import com.footballmanager.setup.NextSeasonPreparator
 import com.footballmanager.time.enumeration.TimePosition
 import org.springframework.stereotype.Component
+import java.time.Month
 
 @Component
 class TimeShiftProcessor(
@@ -12,6 +14,7 @@ class TimeShiftProcessor(
     private val matchRepository: MatchRepository,
     private val matchResultCalculator: MatchResultCalculator,
     private val messageProducer: MessageProducer,
+    private val nextSeasonPreparator: NextSeasonPreparator,
 ) {
     fun processTimeShift() {
         val time = TimePosition.findByHour(timeContext.getTimestamp().hour)
@@ -52,6 +55,9 @@ class TimeShiftProcessor(
     private fun processEvening() {
         val current = timeContext.getTimestamp()
         val next = current.plusDays(1).withHour(TimePosition.MORNING.hour)
+        if (next.month == Month.JULY && next.dayOfMonth == 1) {
+            nextSeasonPreparator.prepare()
+        }
         timeContext.setCurrentTime(next)
     }
 }

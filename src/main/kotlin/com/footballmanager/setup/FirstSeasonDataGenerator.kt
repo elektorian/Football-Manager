@@ -99,7 +99,6 @@ class FirstSeasonDataGenerator(
             clubs = clubs.map { it.id },
             tournament = tournament.id,
         )
-        tournament.seasons.add(season.id)
         return season
     }
 

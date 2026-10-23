@@ -18,4 +18,8 @@ class TournamentRepository {
     fun get(id: UUID): Tournament {
         return tournaments[id]!!
     }
+
+    fun getAll(): List<Tournament> {
+        return tournaments.values.toList()
+    }
 }

@@ -3,12 +3,14 @@ package com.footballmanager.model.season
 import com.footballmanager.model.schedule.generator.LeagueScheduleGenerator
 import com.footballmanager.model.season.entity.Season
 import com.footballmanager.model.season.repository.SeasonRepository
+import com.footballmanager.model.tournament.repository.TournamentRepository
 import org.springframework.stereotype.Service
 import java.util.UUID
 
 @Service
 class SeasonService(
     private val seasonRepository: SeasonRepository,
+    private val tournamentRepository: TournamentRepository,
     private val leagueScheduleGenerator: LeagueScheduleGenerator,
 ) {
     fun createSeason(
@@ -30,6 +32,8 @@ class SeasonService(
             tournament = tournament,
         )
         seasonRepository.addSeason(season)
+        val tournament = tournamentRepository.get(tournament)
+        tournament.seasons.add(season.id)
         return season
     }
 }
