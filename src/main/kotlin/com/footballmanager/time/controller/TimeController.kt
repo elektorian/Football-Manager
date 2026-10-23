@@ -1,7 +1,7 @@
 package com.footballmanager.time.controller
 
-import com.footballmanager.time.AdvanceProcessor
 import com.footballmanager.time.TimeContext
+import com.footballmanager.time.advanceProcessor.AdvanceProcessor
 import com.footballmanager.time.dto.TimeResponse
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping

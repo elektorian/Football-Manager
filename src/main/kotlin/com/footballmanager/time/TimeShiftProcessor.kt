@@ -1,32 +1,19 @@
 package com.footballmanager.time
 
 import com.footballmanager.messages.MessageProducer
-import com.footballmanager.messages.MessageService
 import com.footballmanager.model.match.MatchResultCalculator
 import com.footballmanager.model.match.repository.MatchRepository
 import com.footballmanager.time.enumeration.TimePosition
 import org.springframework.stereotype.Component
-import java.time.LocalDateTime
 
 @Component
-class AdvanceProcessor(
+class TimeShiftProcessor(
     private val timeContext: TimeContext,
     private val matchRepository: MatchRepository,
     private val matchResultCalculator: MatchResultCalculator,
     private val messageProducer: MessageProducer,
-    private val messageService: MessageService,
 ) {
-    fun advance(): LocalDateTime {
-        while (!messageService.hasUnread()) {
-            advanceInner()
-            if (timeContext.isHour(TimePosition.MORNING)) {
-                break
-            }
-        }
-        return timeContext.getTimestamp()
-    }
-
-    private fun advanceInner() {
+    fun processTimeShift() {
         val time = TimePosition.findByHour(timeContext.getTimestamp().hour)
         when (time) {
             TimePosition.MORNING -> processMorning()
