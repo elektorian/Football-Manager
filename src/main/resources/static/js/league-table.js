@@ -7,6 +7,16 @@ const LeagueTable = {
             const th = e.target.closest('.sortable-header');
             if (th) {
                 this.handleSort(th.dataset.sortKey);
+                return;
+            }
+            const teamLink = e.target.closest('.team-link');
+            if (teamLink) {
+                e.preventDefault();
+                e.stopPropagation();
+                const teamId = teamLink.dataset.teamId;
+                if (teamId) {
+                    window.location.hash = `club/${teamId}`;
+                }
             }
         });
     },
@@ -43,7 +53,7 @@ const LeagueTable = {
         teams.forEach(team => {
             html += `<tr>`;
             html += `<td>${team.position}</td>`;
-            html += `<td class="team-name">${this.escapeHtml(team.name)}</td>`;
+            html += `<td class="team-name"><a href="#" class="team-link" data-team-id="${team.teamId}">${this.escapeHtml(team.name)}</a></td>`;
             html += `<td>${team.matches}</td>`;
             html += `<td>${team.wins}</td>`;
             html += `<td>${team.draws}</td>`;

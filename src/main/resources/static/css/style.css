@@ -129,6 +129,7 @@ body {
     margin-bottom: 16px;
     padding-bottom: 8px;
     border-bottom: 2px solid #cccccc;
+    display: none;
 }
 
 .panel-content {
@@ -472,6 +473,18 @@ body {
     padding-left: 16px;
 }
 
+.league-table .team-link {
+    color: #0066cc;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.league-table .team-link:hover {
+    color: #004499;
+    text-decoration: underline;
+}
+
 .league-table .points-cell {
     font-weight: bold;
     color: #cc0000;
@@ -656,4 +669,99 @@ body {
 /* League table wrapper */
 .league-table-wrapper {
     margin-top: 16px;
+}
+
+/* Club panel */
+.club-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.club-tabs {
+    display: flex;
+    border-bottom: 2px solid #cccccc;
+    gap: 0;
+}
+
+.club-tabs .tab-btn {
+    flex: 1;
+    padding: 10px 16px;
+    border: 1px solid #cccccc;
+    border-bottom: none;
+    background-color: #f5f5f5;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: inherit;
+    text-align: center;
+    transition: all 0.1s ease;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.club-tabs .tab-btn:hover {
+    background-color: #e8f4f8;
+}
+
+.club-tabs .tab-btn.active {
+    background-color: #ffffff;
+    border-bottom-color: #ffffff;
+    font-weight: bold;
+    margin-bottom: -2px;
+    border-bottom: 2px solid #ffffff;
+}
+
+.club-content {
+    padding: 16px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.club-content .tab-content {
+    display: none;
+}
+
+.club-content .tab-content.active {
+    display: block;
+}
+
+.club-content .tab-placeholder {
+    padding: 32px;
+    text-align: center;
+    color: #999999;
+    font-size: 14px;
+}
+
+.club-info-content {
+    padding: 8px 0;
+}
+
+.club-info-name {
+    color: #cc0000;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.info-row {
+    display: flex;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #eeeeee;
+    gap: 12px;
+}
+
+.info-row:last-child {
+    border-bottom: none;
+}
+
+.info-label {
+    font-weight: bold;
+    color: #333333;
+    min-width: 100px;
+    flex-shrink: 0;
+}
+
+.info-value {
+    color: #cc0000;
+    font-weight: 600;
 }

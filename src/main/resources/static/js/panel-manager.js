@@ -13,6 +13,23 @@ const PanelManager = {
         const page = e.target.dataset.page || e.target.textContent.toLowerCase();
         const panel = e.target.dataset.panel || page;
         
+        // Handle club page - navigate to selected club if available
+        if (page === 'club') {
+            if (AppState && AppState.selectedClubId) {
+                const clubId = AppState.selectedClubId;
+                if (page === panel) {
+                    window.location.hash = `club/${clubId}`;
+                } else {
+                    window.location.hash = `${page}/${clubId}`;
+                }
+                setState(page, clubId);
+            } else {
+                // No club selected yet, show placeholder
+                console.log('[PanelManager] No club selected yet');
+            }
+            return;
+        }
+        
         // Убираем дубли если page == panel
         if (page === panel) {
             window.location.hash = page;

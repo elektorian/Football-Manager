@@ -3,12 +3,30 @@ const App = {
         this.loadStoredState();
         AdvanceWidget.init();
         TournamentsPanel.init();
+        ClubPanel.init();
         this.bindGlobalEvents();
         this.renderInitialContent();
     },
 
     renderInitialContent() {
         console.log('[App] renderInitialContent started');
+        
+        // Check if we have a club ID in the hash (direct navigation to club page)
+        const hash = window.location.hash.slice(1);
+        if (hash && hash.startsWith('club/')) {
+            const clubId = hash.split('/')[1];
+            if (clubId) {
+                setState('club', clubId);
+                Router.loadPage('club', clubId).then(() => {
+                    if (ClubPanel.loadClubInfo) {
+                        ClubPanel.clubId = clubId;
+                        ClubPanel.loadClubInfo();
+                    }
+                }).catch(err => console.error('[App] renderInitialContent club error:', err));
+                return;
+            }
+        }
+        
         Router.loadPage('incoming', 'incoming').then(() => {
             console.log('[App] loadPage completed, calling loadMessages');
             if (App.loadMessages) {
@@ -51,11 +69,19 @@ const App = {
             },
             club: {
                 title: 'Club',
-                content: '<div class="placeholder">Club panel content</div>'
+                content: this.getClubContent(panel)
             }
         };
 
-        return pageData[panel] || { title: panel, content: '<div class="placeholder">Panel not found</div>' };
+        return pageData[page] || { title: page, content: '<div class="placeholder">Panel not found</div>' };
+    },
+
+    getClubContent(panel) {
+        const clubId = panel && panel !== 'club' ? panel : null;
+        if (clubId) {
+            return ClubPanel.renderContent(clubId);
+        }
+        return '<div class="placeholder">Club panel content</div>';
     },
 
     getIncomingContent() {

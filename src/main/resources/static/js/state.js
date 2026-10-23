@@ -1,7 +1,8 @@
 const AppState = {
     page: null,
     panel: null,
-    settings: null
+    settings: null,
+    selectedClubId: null
 };
 
 const STORAGE_KEY = 'footballManagerState';
@@ -11,7 +12,8 @@ function saveState() {
         const state = {
             page: AppState.page,
             panel: AppState.panel,
-            settings: AppState.settings
+            settings: AppState.settings,
+            selectedClubId: AppState.selectedClubId
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (error) {
@@ -27,6 +29,7 @@ function loadState() {
             AppState.page = parsed.page || 'main';
             AppState.panel = parsed.panel || 'incoming';
             AppState.settings = parsed.settings ?? null;
+            AppState.selectedClubId = parsed.selectedClubId || null;
             return true;
         }
     } catch (error) {

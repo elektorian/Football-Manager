@@ -30,6 +30,10 @@ const Router = {
             if (page === 'incoming' && panel === 'incoming' && App.loadMessages) {
                 App.loadMessages();
             }
+            if (page === 'club' && panel !== 'club' && ClubPanel.loadClubInfo) {
+                ClubPanel.clubId = panel;
+                ClubPanel.loadClubInfo();
+            }
         });
     },
 
@@ -66,9 +70,9 @@ const Router = {
     renderContent(page, panel, content) {
         const title = document.getElementById('panel-title');
         const contentDiv = document.getElementById('panel-content');
-        
-        console.log('[Router] DOM elements - title:', !!title, 'contentDiv:', !!contentDiv);
-        title.textContent = page.charAt(0).toUpperCase() + page.slice(1);
+
+        // Don't display page name as text on any page
+        title.textContent = '';
         contentDiv.innerHTML = content;
         console.log('[Router] Content rendered. panel-content now has', contentDiv.children.length, 'children');
     },
