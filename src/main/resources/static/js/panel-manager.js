@@ -17,6 +17,9 @@ const PanelManager = {
         if (window.ClubPanel && typeof ClubPanel.resetScheduleState === 'function') {
             ClubPanel.resetScheduleState();
         }
+        if (window.ClubPanel && typeof ClubPanel.resetSquadState === 'function') {
+            ClubPanel.resetSquadState();
+        }
         if (window.TournamentsPanel && typeof TournamentsPanel.resetState === 'function') {
             TournamentsPanel.resetState();
         }

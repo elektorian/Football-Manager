@@ -1,5 +1,13 @@
 const RECENT_MATCHES_COUNT = 5;
 
+const SQUAD_MIN_COLUMN_WIDTH = 60;
+const SQUAD_DEFAULT_COLUMN_WIDTH = 160;
+const SQUAD_COLUMN_WIDTHS = {
+    name: 240,
+    age: 90,
+    contractExpirationDate: 180
+};
+
 const ClubPanel = {
     currentTab: 'info',
     clubId: null,
@@ -15,6 +23,15 @@ const ClubPanel = {
     loadEpoch: 0,
     _scheduleRequestSeq: 0,
 
+    // Club squad state
+    squadColumns: [],
+    squadRows: [],
+    squadSortColumn: null,
+    squadSortDirection: 'asc',
+    squadLoaded: false,
+    _squadRequestSeq: 0,
+    _squadResize: null,
+
     resetScheduleState() {
         this.loadEpoch += 1;
         this.scheduleYears = [];
@@ -26,7 +43,28 @@ const ClubPanel = {
         this.closeDropdown();
     },
 
+    resetSquadState() {
+        this._squadRequestSeq += 1;
+        this.squadColumns = [];
+        this.squadRows = [];
+        this.squadSortColumn = null;
+        this.squadSortDirection = 'asc';
+        this.squadLoaded = false;
+        this.stopSquadColumnResize();
+    },
+
     init() {
+        document.addEventListener('pointerdown', (e) => {
+            const resizer = e.target.closest('.club-panel .club-squad-resizer');
+            if (!resizer) return;
+            e.preventDefault();
+            e.stopPropagation();
+            this.startSquadColumnResize(resizer, e);
+        });
+        document.addEventListener('pointermove', (e) => this.resizeSquadColumn(e));
+        document.addEventListener('pointerup', () => this.stopSquadColumnResize());
+        document.addEventListener('pointercancel', () => this.stopSquadColumnResize());
+
         document.addEventListener('click', (e) => {
             // Club schedule year dropdown
             const yearToggle = e.target.closest('.club-panel .selector-value-dropdown[data-club-dropdown="year"]');
@@ -52,6 +90,13 @@ const ClubPanel = {
             const tabBtn = e.target.closest('.tab-btn');
             if (tabBtn) {
                 this.switchTab(tabBtn.dataset.tab);
+                return;
+            }
+
+            const squadSortHeader = e.target.closest('.club-squad-sort-header');
+            if (squadSortHeader) {
+                if (e.target.closest('.club-squad-resizer')) return;
+                this.sortSquad(squadSortHeader.dataset.squadSortKey);
                 return;
             }
 
@@ -96,6 +141,9 @@ const ClubPanel = {
             content.classList.toggle('active', content.dataset.tab === tab);
         });
 
+        if (tab === 'squad' && !this.squadLoaded) {
+            this.loadSquad();
+        }
         if (tab === 'schedule' && !this.scheduleLoaded) {
             this.loadSchedule();
         }
@@ -105,6 +153,7 @@ const ClubPanel = {
         this.clubId = clubId;
         this.currentTab = 'info';
         this.resetScheduleState();
+        this.resetSquadState();
         return `
             <div class="club-panel" data-club-id="${clubId}">
                 <div class="club-tabs">
@@ -129,7 +178,9 @@ const ClubPanel = {
                         </div>
                     </div>
                     <div class="tab-content" data-tab="squad">
-                        <div class="tab-placeholder">Loading squad...</div>
+                        <div class="club-squad-scroll" id="club-squad-content">
+                            <div class="tab-placeholder">Loading squad...</div>
+                        </div>
                     </div>
                     <div class="tab-content" data-tab="schedule">
                         <div class="schedule-controls club-schedule-controls">
@@ -227,6 +278,212 @@ const ClubPanel = {
 
     formatYear(year) {
         return `${year}/${String(year + 1).slice(-2)}`;
+    },
+
+    async loadSquad() {
+        if (!this.clubId) return;
+
+        const epoch = this.loadEpoch;
+        const requestSeq = ++this._squadRequestSeq;
+        this._renderSquadMessage('Loading squad...');
+
+        try {
+            const response = await fetch(`/panels/clubs/${this.clubId}/squad`);
+            if (!response.ok) throw new Error('Failed to load club squad');
+            const data = await response.json();
+            if (epoch !== this.loadEpoch || requestSeq !== this._squadRequestSeq) return;
+
+            this.squadRows = this._extractSquadRows(data);
+            this.squadColumns = this._buildSquadColumns(this.squadRows);
+            this.squadSortColumn = null;
+            this.squadSortDirection = 'asc';
+            this.squadLoaded = true;
+            this._renderSquadTable();
+        } catch (error) {
+            if (epoch !== this.loadEpoch || requestSeq !== this._squadRequestSeq) return;
+            console.error('[ClubPanel] Error loading club squad:', error);
+            this._renderSquadMessage('Failed to load squad data', true);
+        }
+    },
+
+    _extractSquadRows(data) {
+        let source = null;
+        if (Array.isArray(data)) {
+            source = data;
+        } else if (data && Array.isArray(data.players)) {
+            source = data.players;
+        } else if (data && Array.isArray(data.rows)) {
+            source = data.rows;
+        }
+        if (!Array.isArray(source)) return [];
+        return source.filter(row => row && typeof row === 'object' && !Array.isArray(row));
+    },
+
+    _buildSquadColumns(rows) {
+        const keys = [];
+        const seen = new Set();
+        rows.forEach(row => {
+            Object.keys(row).forEach(key => {
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    keys.push(key);
+                }
+            });
+        });
+
+        return keys.map(key => ({
+            key,
+            label: this._formatSquadColumnLabel(key),
+            width: SQUAD_COLUMN_WIDTHS[key] ?? SQUAD_DEFAULT_COLUMN_WIDTH
+        }));
+    },
+
+    _formatSquadColumnLabel(key) {
+        return String(key)
+            .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+            .replace(/[_-]+/g, ' ')
+            .trim()
+            .replace(/\b\w/g, char => char.toUpperCase());
+    },
+
+    _renderSquadMessage(text, isError = false) {
+        const content = document.getElementById('club-squad-content');
+        if (!content) return;
+
+        const className = isError ? 'error-message' : 'tab-placeholder';
+        content.innerHTML = `<div class="${className}">${this._escapeHtml(text)}</div>`;
+    },
+
+    _renderSquadTable() {
+        const content = document.getElementById('club-squad-content');
+        if (!content) return;
+
+        if (!this.squadColumns.length) {
+            content.innerHTML = '<div class="tab-placeholder">No players found</div>';
+            return;
+        }
+
+        const scrollTop = content.scrollTop;
+        const scrollLeft = content.scrollLeft;
+        const columns = this.squadColumns;
+        const rows = this._getSortedSquadRows();
+        const totalWidth = columns.reduce((sum, column) => sum + column.width, 0);
+
+        const colgroup = columns.map(column => `
+            <col data-squad-col-key="${this._escapeAttr(column.key)}" style="width:${column.width}px">
+        `).join('');
+
+        const headerCells = columns.map(column => {
+            const isSorted = this.squadSortColumn === column.key;
+            const sortClass = isSorted
+                ? (this.squadSortDirection === 'asc' ? ' sort-asc' : ' sort-desc')
+                : '';
+            return `
+                <th class="club-squad-sort-header${sortClass}"
+                    data-squad-sort-key="${this._escapeAttr(column.key)}"
+                    scope="col"
+                    title="Click to sort">
+                    <span class="squad-header-label">${this._escapeHtml(column.label)}</span>
+                    <span class="club-squad-resizer" data-squad-resize-key="${this._escapeAttr(column.key)}" aria-hidden="true"></span>
+                </th>
+            `;
+        }).join('');
+
+        const bodyRows = rows.map(row => {
+            const cells = columns.map(column => {
+                const value = this._getSquadCellValue(row, column.key);
+                return `<td title="${this._escapeAttr(value)}">${this._escapeHtml(value)}</td>`;
+            }).join('');
+            return `<tr>${cells}</tr>`;
+        }).join('');
+
+        content.innerHTML = `
+            <table class="league-table club-squad-table" style="width:${totalWidth}px">
+                <colgroup>${colgroup}</colgroup>
+                <thead>
+                    <tr>${headerCells}</tr>
+                </thead>
+                <tbody>${bodyRows}</tbody>
+            </table>
+        `;
+
+        content.scrollTop = scrollTop;
+        content.scrollLeft = scrollLeft;
+    },
+
+    _getSquadCellValue(row, key) {
+        const value = row ? row[key] : '';
+        return value === null || value === undefined ? '' : String(value);
+    },
+
+    _getSortedSquadRows() {
+        if (!this.squadSortColumn) return [...this.squadRows];
+
+        const column = this.squadSortColumn;
+        const direction = this.squadSortDirection === 'asc' ? 1 : -1;
+
+        return [...this.squadRows].sort((a, b) => {
+            const left = this._getSquadCellValue(a, column);
+            const right = this._getSquadCellValue(b, column);
+            return left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' }) * direction;
+        });
+    },
+
+    sortSquad(columnKey) {
+        if (!columnKey || !this.squadColumns.some(column => column.key === columnKey)) return;
+
+        if (this.squadSortColumn === columnKey) {
+            this.squadSortDirection = this.squadSortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.squadSortColumn = columnKey;
+            this.squadSortDirection = 'asc';
+        }
+        this._renderSquadTable();
+    },
+
+    startSquadColumnResize(resizer, event) {
+        const key = resizer.dataset.squadResizeKey;
+        const table = resizer.closest('.club-squad-table');
+        const column = this.squadColumns.find(item => item.key === key);
+        if (!table || !column) return;
+
+        const col = Array.from(table.querySelectorAll('col')).find(item => item.dataset.squadColKey === key);
+        if (!col) return;
+
+        this.stopSquadColumnResize();
+        this._squadResize = {
+            key,
+            startX: event.clientX,
+            startWidth: column.width,
+            col,
+            table,
+            resizer
+        };
+        resizer.classList.add('resizing');
+        document.body.classList.add('squad-column-resizing');
+    },
+
+    resizeSquadColumn(event) {
+        const resize = this._squadResize;
+        if (!resize) return;
+
+        const column = this.squadColumns.find(item => item.key === resize.key);
+        if (!column) return;
+
+        const width = Math.max(
+            SQUAD_MIN_COLUMN_WIDTH,
+            Math.round(resize.startWidth + event.clientX - resize.startX)
+        );
+        column.width = width;
+        resize.col.style.width = `${width}px`;
+        resize.table.style.width = `${this.squadColumns.reduce((sum, item) => sum + item.width, 0)}px`;
+    },
+
+    stopSquadColumnResize() {
+        if (!this._squadResize) return;
+        this._squadResize.resizer.classList.remove('resizing');
+        this._squadResize = null;
+        document.body.classList.remove('squad-column-resizing');
     },
 
     async loadSchedule() {
@@ -435,6 +692,12 @@ const ClubPanel = {
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
+    },
+
+    _escapeAttr(text) {
+        return this._escapeHtml(String(text ?? ''))
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 };
 

@@ -792,7 +792,8 @@ body {
 }
 
 .club-content .tab-content[data-tab="info"],
-.club-content .tab-content[data-tab="schedule"] {
+.club-content .tab-content[data-tab="schedule"],
+.club-content .tab-content[data-tab="squad"] {
     overflow: hidden;
 }
 
@@ -841,6 +842,72 @@ body {
 .club-schedule-table td.schedule-date {
     white-space: nowrap;
     color: #666666;
+}
+
+.club-squad-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 0 8px 8px 0;
+}
+
+.club-squad-table {
+    table-layout: fixed;
+}
+
+.club-squad-table th,
+.club-squad-table td {
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.club-squad-table th {
+    position: relative;
+    padding-right: 20px;
+}
+
+.club-squad-table th.club-squad-sort-header {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.club-squad-table th.club-squad-sort-header:hover {
+    background-color: #e8e8e8;
+}
+
+.club-squad-table th.club-squad-sort-header.sort-asc::after {
+    content: ' \25B2';
+    font-size: 11px;
+    color: #0066cc;
+}
+
+.club-squad-table th.club-squad-sort-header.sort-desc::after {
+    content: ' \25BC';
+    font-size: 11px;
+    color: #0066cc;
+}
+
+.club-squad-resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 100%;
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.club-squad-resizer:hover,
+.club-squad-resizer.resizing {
+    background-color: rgba(0, 102, 204, 0.25);
+}
+
+body.squad-column-resizing,
+body.squad-column-resizing * {
+    cursor: col-resize !important;
+    user-select: none !important;
 }
 
 .club-content .tab-placeholder {
