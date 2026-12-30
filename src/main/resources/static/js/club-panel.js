@@ -1,3 +1,5 @@
+const RECENT_MATCHES_COUNT = 5;
+
 const ClubPanel = {
     currentTab: 'info',
     clubId: null,
@@ -5,9 +7,19 @@ const ClubPanel = {
 
     init() {
         document.addEventListener('click', (e) => {
+            // Ignore clicks outside the club panel (e.g. on tournaments tabs)
+            if (!e.target.closest('.club-panel')) return;
+
             const tabBtn = e.target.closest('.tab-btn');
             if (tabBtn) {
                 this.switchTab(tabBtn.dataset.tab);
+                return;
+            }
+
+            const scheduleLink = e.target.closest('.recent-matches-schedule-link');
+            if (scheduleLink) {
+                e.preventDefault();
+                this.switchTab('schedule');
                 return;
             }
         });
@@ -16,18 +28,21 @@ const ClubPanel = {
     switchTab(tab) {
         this.currentTab = tab;
 
-        document.querySelectorAll('.tab-btn').forEach(btn => {
+        const panel = document.querySelector('.club-panel');
+        if (!panel) return;
+
+        panel.querySelectorAll('.tab-btn').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.tab === tab);
         });
 
-        document.querySelectorAll('.tab-content').forEach(content => {
-            const contentTab = content.dataset.tab;
-            content.style.display = contentTab === tab ? 'block' : 'none';
+        panel.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.toggle('active', content.dataset.tab === tab);
         });
     },
 
     renderContent(clubId) {
         this.clubId = clubId;
+        this.currentTab = 'info';
         return `
             <div class="club-panel" data-club-id="${clubId}">
                 <div class="club-tabs">
@@ -37,8 +52,18 @@ const ClubPanel = {
                 </div>
                 <div class="club-content">
                     <div class="tab-content active" data-tab="info">
-                        <div class="club-info-content">
-                            <span class="club-info-name">Loading...</span>
+                        <div class="club-info-scroll">
+                            <div class="club-info-content">
+                                <span class="club-info-name">Loading...</span>
+                            </div>
+                        </div>
+                        <div class="recent-matches-widget">
+                            <div class="recent-matches-header">
+                                <a class="recent-matches-schedule-link" href="#">Все матчи</a>
+                            </div>
+                            <div class="recent-matches-list">
+                                ${Array.from({ length: RECENT_MATCHES_COUNT }, () => this.renderEmptyMatchCard()).join('')}
+                            </div>
                         </div>
                     </div>
                     <div class="tab-content" data-tab="squad">
@@ -62,6 +87,7 @@ const ClubPanel = {
 
             this.clubName = data.name;
             this.updateInfoTab(data.name);
+            this.renderRecentMatches(data.recentMatches);
         } catch (error) {
             console.error('[ClubPanel] Error loading club info:', error);
             const name = 'Error loading club';
@@ -74,6 +100,57 @@ const ClubPanel = {
         if (el) {
             el.textContent = name;
         }
+    },
+
+    renderRecentMatches(matches) {
+        const panel = document.querySelector('.club-panel');
+        if (!panel) return;
+
+        const list = panel.querySelector('.recent-matches-list');
+        if (!list) return;
+
+        const safeMatches = Array.isArray(matches)
+            ? matches.slice(0, RECENT_MATCHES_COUNT)
+            : [];
+        const cards = [];
+        for (let i = 0; i < RECENT_MATCHES_COUNT; i++) {
+            cards.push(i < safeMatches.length
+                ? this.renderMatchCard(safeMatches[i])
+                : this.renderEmptyMatchCard());
+        }
+        list.innerHTML = cards.join('');
+    },
+
+    renderEmptyMatchCard() {
+        return `
+            <div class="recent-match-card recent-match-card-empty">
+                <span class="recent-match-placeholder">\u2014</span>
+            </div>
+        `;
+    },
+
+    renderMatchCard(match) {
+        const ourGoals = this.formatGoals(match.ourGoals);
+        const opponentGoals = this.formatGoals(match.opponentGoals);
+
+        return `
+            <div class="recent-match-card">
+                <div class="match-opponent">${this._escapeHtml(match.opponentName)}</div>
+                <div class="match-score">${ourGoals} - ${opponentGoals}</div>
+                <div class="match-date">${this.formatDate(match.date)}</div>
+            </div>
+        `;
+    },
+
+    formatGoals(value) {
+        return value === null || value === undefined ? '\u2014' : String(value);
+    },
+
+    formatDate(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        return `${parts[2]}.${parts[1]}.${parts[0]}`;
     },
 
     navigateToClub(id, name) {

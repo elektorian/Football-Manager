@@ -1,2 +1,9 @@
 app:
   advance-mod: yearly
+
+spring:
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true

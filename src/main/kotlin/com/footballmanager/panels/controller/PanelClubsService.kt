@@ -23,8 +23,10 @@ class PanelClubsService(
 ) {
     fun getClubInfo(clubId: UUID): ClubInfoView {
         val club = clubRepository.getClub(clubId)
-        val activeSeasons = seasonRepository.getAllSeasonsByYear(timeContext.getTimestamp().year)
-        val activeClubSeasons = activeSeasons.filter { it.clubs.contains(clubId) }
+        val date = timeContext.getDate()
+        val seasonYear = if (date.monthValue >= 7) date.year else date.year - 1
+        val activeClubSeasons = seasonRepository.getAllSeasonsByYear(seasonYear)
+            .filter { it.clubs.contains(clubId) }
         val activeClubSchedules = activeClubSeasons.map { scheduleRepository.get(it.schedule) }
         val matches = activeClubSchedules.flatMap { it.rounds }
             .flatMap { roundRepository.get(it).matches }

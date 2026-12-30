@@ -15,6 +15,9 @@ const TournamentsPanel = {
 
     init() {
         document.addEventListener('click', (e) => {
+            // Ignore clicks outside the tournaments panel (e.g. on club tabs)
+            if (!e.target.closest('.tournaments-panel')) return;
+
             // Tab switching
             const tabBtn = e.target.closest('.tab-btn');
             if (tabBtn) {

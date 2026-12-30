@@ -117,9 +117,10 @@ body {
 /* Main panel */
 .main-panel {
     flex: 1;
-    padding: 16px;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
     background-color: #ffffff;
+    min-height: 0;
 }
 
 .panel-title {
@@ -133,7 +134,10 @@ body {
 }
 
 .panel-content {
-    min-height: calc(100vh - 120px);
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+    padding: 16px;
 }
 
 /* Error message */
@@ -712,17 +716,32 @@ body {
 }
 
 .club-content {
-    padding: 16px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.club-info-scroll {
     flex: 1;
     overflow-y: auto;
+    min-height: 0;
 }
 
 .club-content .tab-content {
     display: none;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .club-content .tab-content.active {
-    display: block;
+    display: flex;
+    flex-direction: column;
+}
+
+.club-content .tab-content[data-tab="info"] {
+    overflow: hidden;
 }
 
 .club-content .tab-placeholder {
@@ -764,4 +783,77 @@ body {
 .info-value {
     color: #cc0000;
     font-weight: 600;
+}
+
+.recent-matches-widget {
+    --recent-match-card-width: 120px;
+    --recent-match-gap: 12px;
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 12px;
+    border: 1px solid #cccccc;
+    padding: 12px 16px;
+}
+
+.recent-matches-header {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+}
+
+.recent-matches-schedule-link {
+    font-size: 13px;
+    color: #3399cc;
+    text-decoration: underline;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.recent-matches-schedule-link:hover {
+    color: #2277aa;
+}
+
+.recent-matches-list {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--recent-match-gap);
+    width: calc(5 * var(--recent-match-card-width) + 4 * var(--recent-match-gap));
+}
+
+.recent-match-card {
+    flex: 0 0 var(--recent-match-card-width);
+    width: var(--recent-match-card-width);
+    height: 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    padding: 4px 0;
+}
+
+.recent-match-card .match-opponent {
+    width: 100%;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.recent-match-card .match-score {
+    font-size: 13px;
+    color: #666666;
+    margin-bottom: 4px;
+}
+
+.recent-match-card .match-date {
+    font-size: 12px;
+    color: #888888;
+}
+
+.recent-match-placeholder {
+    font-size: 16px;
+    color: #888888;
 }
