@@ -1,4 +1,4 @@
-package com.footballmanager.panels.controller.dto
+package com.footballmanager.view.dto
 
 data class ScheduleView(
     val matches: List<MatchView>,

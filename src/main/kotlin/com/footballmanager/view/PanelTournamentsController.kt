@@ -1,6 +1,6 @@
-package com.footballmanager.panels.controller
+package com.footballmanager.view
 
-import com.footballmanager.panels.controller.dto.ScheduleView
+import com.footballmanager.view.dto.ScheduleView
 import com.footballmanager.tournaments.LeagueTableCalculator
 import com.footballmanager.tournaments.model.LeagueInfo
 import org.springframework.web.bind.annotation.GetMapping

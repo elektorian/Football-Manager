@@ -1,4 +1,4 @@
-package com.footballmanager.panels.controller
+package com.footballmanager.view
 
 import com.footballmanager.model.club.repository.ClubRepository
 import com.footballmanager.model.match.entity.Match
@@ -6,8 +6,8 @@ import com.footballmanager.model.match.repository.MatchRepository
 import com.footballmanager.model.schedule.repository.RoundRepository
 import com.footballmanager.model.schedule.repository.ScheduleRepository
 import com.footballmanager.model.season.repository.SeasonRepository
-import com.footballmanager.panels.controller.dto.ClubInfoView
-import com.footballmanager.panels.controller.dto.MatchOpponentView
+import com.footballmanager.view.dto.ClubInfoView
+import com.footballmanager.view.dto.MatchOpponentView
 import com.footballmanager.time.TimeContext
 import org.springframework.stereotype.Service
 import java.util.UUID

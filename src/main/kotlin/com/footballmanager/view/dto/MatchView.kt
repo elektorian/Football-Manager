@@ -1,4 +1,4 @@
-package com.footballmanager.panels.controller.dto
+package com.footballmanager.view.dto
 
 import java.time.LocalDate
 import java.util.UUID

@@ -1,6 +1,6 @@
-package com.footballmanager.panels.controller
+package com.footballmanager.view
 
-import com.footballmanager.panels.controller.dto.ClubInfoView
+import com.footballmanager.view.dto.ClubInfoView
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
