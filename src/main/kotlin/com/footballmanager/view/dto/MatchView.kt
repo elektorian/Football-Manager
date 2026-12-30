@@ -10,4 +10,6 @@ data class MatchView(
     val homeTeamScore : Int?,
     val awayTeamScore : Int?,
     val date: LocalDate,
+    val tournamentId: UUID,
+    val tournamentName: String,
 )

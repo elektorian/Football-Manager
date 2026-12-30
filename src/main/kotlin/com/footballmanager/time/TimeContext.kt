@@ -27,4 +27,9 @@ class TimeContext {
     fun isHour(timePosition: TimePosition): Boolean {
         return timePosition.hour == timestamp.hour
     }
+
+    fun getYear(): Int {
+        val date = getDate()
+        return if (date.monthValue >= 7) date.year else date.year - 1
+    }
 }

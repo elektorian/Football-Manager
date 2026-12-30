@@ -6,9 +6,12 @@ import com.footballmanager.model.match.repository.MatchRepository
 import com.footballmanager.model.schedule.repository.RoundRepository
 import com.footballmanager.model.schedule.repository.ScheduleRepository
 import com.footballmanager.model.season.repository.SeasonRepository
+import com.footballmanager.model.tournament.repository.TournamentRepository
 import com.footballmanager.view.dto.ClubInfoView
 import com.footballmanager.view.dto.MatchOpponentView
 import com.footballmanager.time.TimeContext
+import com.footballmanager.view.dto.ClubScheduleView
+import com.footballmanager.view.dto.MatchView
 import org.springframework.stereotype.Service
 import java.util.UUID
 
@@ -20,11 +23,11 @@ class PanelClubsService(
     private val scheduleRepository: ScheduleRepository,
     private val roundRepository: RoundRepository,
     private val matchRepository: MatchRepository,
+    private val tournamentRepository: TournamentRepository,
 ) {
     fun getClubInfo(clubId: UUID): ClubInfoView {
         val club = clubRepository.getClub(clubId)
-        val date = timeContext.getDate()
-        val seasonYear = if (date.monthValue >= 7) date.year else date.year - 1
+        val seasonYear = timeContext.getYear()
         val activeClubSeasons = seasonRepository.getAllSeasonsByYear(seasonYear)
             .filter { it.clubs.contains(clubId) }
         val activeClubSchedules = activeClubSeasons.map { scheduleRepository.get(it.schedule) }
@@ -51,6 +54,44 @@ class PanelClubsService(
                     ourGoals = it.getResultByTeam(clubId)?.scored,
                     opponentGoals = it.getResultByTeam(opponent.id)?.scored,
                     date = it.date,
+                )
+            }
+        )
+    }
+    
+    fun getClubSchedule(
+        clubId: UUID,
+        year: Int? = null,
+    ): ClubScheduleView {
+        val clubSeasons = seasonRepository.getAllSeasons().filter { it.clubs.contains(clubId) }
+        val seasonYear = year ?: timeContext.getYear()
+        val matches = clubSeasons
+            .filter { it.year == seasonYear }
+            .flatMap { season ->
+                val tournament = tournamentRepository.get(season.tournament)
+                val schedule = scheduleRepository.get(season.schedule)
+                schedule.rounds
+                    .flatMap { roundRepository.get(it).matches }
+                    .map { matchRepository.get(it) }
+                    .filter { it.isParticipant(clubId) }
+                    .map { tournament to it }
+            }
+            .sortedBy { it.second.date }
+        return ClubScheduleView(
+            year = seasonYear,
+            allYears = clubSeasons.map { it.year }.distinct().sorted(),
+            matches = matches.map { (tournament, match) ->
+                val homeClub = clubRepository.getClub(match.homeTeam)
+                val awayClub = clubRepository.getClub(match.awayTeam)
+                MatchView(
+                    matchId = match.id,
+                    homeTeamName = homeClub.name,
+                    awayTeamName = awayClub.name,
+                    date = match.date,
+                    homeTeamScore = match.result?.homeTeamResult?.scored,
+                    awayTeamScore = match.result?.awayTeamResult?.scored,
+                    tournamentId = tournament.id,
+                    tournamentName = tournament.name,
                 )
             }
         )

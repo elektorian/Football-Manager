@@ -791,8 +791,52 @@ body {
     flex-direction: column;
 }
 
-.club-content .tab-content[data-tab="info"] {
+.club-content .tab-content[data-tab="info"],
+.club-content .tab-content[data-tab="schedule"] {
     overflow: hidden;
+}
+
+.club-schedule-controls {
+    flex-shrink: 0;
+}
+
+.club-schedule-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 8px 8px 0;
+}
+
+.club-schedule-table th.club-sort-header {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.club-schedule-table th.club-sort-header:hover {
+    background-color: #e8e8e8;
+}
+
+.club-schedule-table th.club-sort-header.sort-asc::after {
+    content: ' \25B2';
+    font-size: 11px;
+    color: #0066cc;
+}
+
+.club-schedule-table th.club-sort-header.sort-desc::after {
+    content: ' \25BC';
+    font-size: 11px;
+    color: #0066cc;
+}
+
+.club-schedule-table td.schedule-tournament-name {
+    text-align: left;
+    font-weight: bold;
+    padding-left: 16px;
+}
+
+.club-schedule-table td.schedule-date {
+    white-space: nowrap;
+    color: #666666;
 }
 
 .club-content .tab-placeholder {

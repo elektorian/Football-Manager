@@ -395,7 +395,7 @@ const TournamentsPanel = {
     },
 
     closeDropdown() {
-        document.querySelectorAll('.selector-dropdown').forEach(dropdown => dropdown.remove());
+        document.querySelectorAll('.tournaments-panel .selector-dropdown').forEach(dropdown => dropdown.remove());
     },
 
     _renderScheduleMatches(matches) {

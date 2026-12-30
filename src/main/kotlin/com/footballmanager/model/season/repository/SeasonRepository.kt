@@ -22,4 +22,8 @@ class SeasonRepository {
     fun getAllSeasonsByYear(year: Int): List<Season> {
         return seasons.values.filter { it.year == year }
     }
+
+    fun getAllSeasons(): List<Season> {
+        return seasons.values.toList()
+    }
 }

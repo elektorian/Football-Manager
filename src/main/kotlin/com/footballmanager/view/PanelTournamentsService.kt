@@ -52,6 +52,8 @@ class PanelTournamentsService(
                     date = it.date,
                     homeTeamScore = it.result?.homeTeamResult?.scored,
                     awayTeamScore = it.result?.awayTeamResult?.scored,
+                    tournamentId = tournament.id,
+                    tournamentName = tournament.name,
                 )
             }
         )
