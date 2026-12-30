@@ -31,11 +31,12 @@ class PanelClubsService(
         val activeClubSeasons = seasonRepository.getAllSeasonsByYear(seasonYear)
             .filter { it.clubs.contains(clubId) }
         val activeClubSchedules = activeClubSeasons.map { scheduleRepository.get(it.schedule) }
-        val matches = activeClubSchedules.flatMap { it.rounds }
+        val matches = activeClubSchedules.asSequence()
+            .flatMap { it.rounds }
             .flatMap { roundRepository.get(it).matches }
             .map { matchRepository.get(it) }
             .filter { it.isParticipant(clubId) }
-            .sortedBy { it.date }
+            .sortedBy { it.date }.toList()
         val (passed, nonPassed) = matches.partition { it.result != null }
 
         val recentMatches = mutableListOf<Match>()
@@ -48,17 +49,25 @@ class PanelClubsService(
             id = clubId,
             name = club.name,
             recentMatches = recentMatches.map {
+                val tournament = activeClubSeasons.first { s ->
+                    scheduleRepository.get(s.schedule)
+                        .rounds
+                        .map { r -> roundRepository.get(r) }
+                        .any { r -> r.matches.contains(it.id) }
+                }.let { s -> tournamentRepository.get(s.tournament) }
                 val opponent = clubRepository.getClub(it.getOpponent(clubId))
                 MatchOpponentView(
                     opponentName = opponent.name,
                     ourGoals = it.getResultByTeam(clubId)?.scored,
                     opponentGoals = it.getResultByTeam(opponent.id)?.scored,
                     date = it.date,
+                    tournamentId = tournament.id,
+                    tournamentName = tournament.name,
                 )
             }
         )
     }
-    
+
     fun getClubSchedule(
         clubId: UUID,
         year: Int? = null,
@@ -81,15 +90,12 @@ class PanelClubsService(
             year = seasonYear,
             allYears = clubSeasons.map { it.year }.distinct().sorted(),
             matches = matches.map { (tournament, match) ->
-                val homeClub = clubRepository.getClub(match.homeTeam)
-                val awayClub = clubRepository.getClub(match.awayTeam)
-                MatchView(
-                    matchId = match.id,
-                    homeTeamName = homeClub.name,
-                    awayTeamName = awayClub.name,
+                val opponent = clubRepository.getClub(match.getOpponent(clubId))
+                MatchOpponentView(
+                    opponentName = opponent.name,
+                    ourGoals = match.getResultByTeam(clubId)?.scored,
+                    opponentGoals = match.getResultByTeam(opponent.id)?.scored,
                     date = match.date,
-                    homeTeamScore = match.result?.homeTeamResult?.scored,
-                    awayTeamScore = match.result?.awayTeamResult?.scored,
                     tournamentId = tournament.id,
                     tournamentName = tournament.name,
                 )
