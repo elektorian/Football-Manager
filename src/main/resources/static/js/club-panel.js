@@ -288,20 +288,21 @@ const ClubPanel = {
 
         const matches = this._getSortedScheduleMatches();
         const rowsHtml = matches.map(match => {
-            const homeScore = match.homeTeamScore !== null && match.homeTeamScore !== undefined
-                ? match.homeTeamScore.toString()
+            const ourGoals = match.ourGoals !== null && match.ourGoals !== undefined
+                ? match.ourGoals.toString()
                 : '';
-            const awayScore = match.awayTeamScore !== null && match.awayTeamScore !== undefined
-                ? match.awayTeamScore.toString()
+            const opponentGoals = match.opponentGoals !== null && match.opponentGoals !== undefined
+                ? match.opponentGoals.toString()
                 : '';
             const date = match.date ? this.formatDate(match.date) : '';
 
             return `
                 <tr>
                     <td class="schedule-tournament-name">${this._escapeHtml(match.tournamentName || '')}</td>
+                    <td class="schedule-opponent-name">${this._escapeHtml(match.opponentName || '')}</td>
                     <td>
                         <span class="match-score">
-                            <span class="score-home">${homeScore}</span> : <span class="score-away">${awayScore}</span>
+                            <span class="score-home">${ourGoals}</span> : <span class="score-away">${opponentGoals}</span>
                         </span>
                     </td>
                     <td class="schedule-date">${date}</td>
@@ -319,6 +320,7 @@ const ClubPanel = {
                 <thead>
                     <tr>
                         <th class="club-sort-header${sortClass('tournament')}" data-sort-key="tournament">Tournament</th>
+                        <th>Opponent</th>
                         <th>Result</th>
                         <th class="club-sort-header${sortClass('date')}" data-sort-key="date">Date</th>
                     </tr>

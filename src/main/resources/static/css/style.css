@@ -828,10 +828,14 @@ body {
     color: #0066cc;
 }
 
-.club-schedule-table td.schedule-tournament-name {
+.club-schedule-table td.schedule-tournament-name,
+.club-schedule-table td.schedule-opponent-name {
     text-align: left;
-    font-weight: bold;
     padding-left: 16px;
+}
+
+.club-schedule-table td.schedule-tournament-name {
+    font-weight: bold;
 }
 
 .club-schedule-table td.schedule-date {
