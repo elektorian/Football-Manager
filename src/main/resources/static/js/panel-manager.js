@@ -31,12 +31,15 @@ const PanelManager = {
         }
         
         // Убираем дубли если page == panel
-        if (page === panel) {
-            window.location.hash = page;
-        } else {
-            window.location.hash = `${page}/${panel}`;
-        }
+        const targetHash = page === panel ? page : `${page}/${panel}`;
+        const isSameHash = window.location.hash.slice(1) === targetHash;
+        window.location.hash = targetHash;
         setState(page, panel);
+
+        // Re-entering Tournaments (even when the hash didn't change) resets its selectors
+        if (page === 'tournaments' && isSameHash) {
+            Router.loadPage('tournaments', panel);
+        }
     }
 };
 

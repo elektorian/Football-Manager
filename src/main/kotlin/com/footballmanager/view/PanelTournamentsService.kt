@@ -30,7 +30,12 @@ class PanelTournamentsService(
         val season = if (year != null) seasons.single { it.year == year } else seasons.maxBy { it.year }
         val schedule = scheduleRepository.get(season.schedule)
         val rounds = schedule.rounds.map { roundRepository.get(it) }
-        val round = if (stage != null) rounds.single { it.stage == stage } else rounds.minBy { it.stage}
+        val round = if (stage != null) {
+            rounds.single { it.stage == stage }
+        } else {
+            val roundsSorted = rounds.sortedByDescending { it.stage }
+            roundsSorted.find { r -> r.matches.any { matchRepository.get(it).result != null } } ?: roundsSorted.last()
+        }
         val matches = round.matches.map { matchRepository.get(it) }
         return ScheduleView(
             selectedYear = season.year,
