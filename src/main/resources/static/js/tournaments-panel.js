@@ -15,6 +15,25 @@ const TournamentsPanel = {
 
     init() {
         document.addEventListener('click', (e) => {
+            // Dropdown toggles (season / round selectors)
+            const toggle = e.target.closest('.selector-value-dropdown[data-dropdown]');
+            if (toggle && toggle.closest('.tournaments-panel')) {
+                this.toggleSelectorDropdown(toggle.dataset.dropdown);
+                return;
+            }
+
+            // Dropdown option selection
+            const option = e.target.closest('.selector-dropdown-option');
+            if (option && option.closest('.tournaments-panel')) {
+                this.selectDropdownOption(option.dataset.dropdown, option.dataset.value);
+                return;
+            }
+
+            // Clicks inside the dropdown (e.g. scrollbar) should not close it
+            if (e.target.closest('.selector-dropdown')) return;
+
+            this.closeDropdown();
+
             // Ignore clicks outside the tournaments panel (e.g. on club tabs)
             if (!e.target.closest('.tournaments-panel')) return;
 
@@ -103,7 +122,7 @@ const TournamentsPanel = {
                         <div class="selector-group">
                             <span class="selector-label">season</span>
                             <button class="selector-btn league-year-prev">&lt;</button>
-                            <span class="selector-value" id="league-year-display">Loading...</span>
+                            <span class="selector-value selector-value-dropdown" id="league-year-display" data-dropdown="league-year" title="Choose season">Loading...</span>
                             <button class="selector-btn league-year-next">&gt;</button>
                         </div>
                     </div>
@@ -116,13 +135,13 @@ const TournamentsPanel = {
                         <div class="selector-group">
                             <span class="selector-label">season</span>
                             <button class="selector-btn selector-prev" data-selector="year">&lt;</button>
-                            <span class="selector-value" id="schedule-year-display">Loading...</span>
+                            <span class="selector-value selector-value-dropdown" id="schedule-year-display" data-dropdown="schedule-year" title="Choose season">Loading...</span>
                             <button class="selector-btn selector-next" data-selector="year">&gt;</button>
                         </div>
                         <div class="selector-group">
                             <span class="selector-label">round</span>
                             <button class="selector-btn selector-prev" data-selector="stage">&lt;</button>
-                            <span class="selector-value" id="schedule-stage-display">Loading...</span>
+                            <span class="selector-value selector-value-dropdown" id="schedule-stage-display" data-dropdown="schedule-stage" title="Choose round">Loading...</span>
                             <button class="selector-btn selector-next" data-selector="stage">&gt;</button>
                         </div>
                     </div>
@@ -235,6 +254,99 @@ const TournamentsPanel = {
                 ? `Stage ${idx + 1} of ${this.scheduleStages.length}`
                 : `Stage 1 of ${this.scheduleStages.length}`;
         }
+    },
+
+    _getDropdownConfig(dropdownKey) {
+        const configs = {
+            'schedule-year': {
+                toggleId: 'schedule-year-display',
+                selectedValue: this.scheduleSelectedYear,
+                options: (this.scheduleYears || []).map(year => ({
+                    value: year,
+                    label: this._formatYear(year)
+                }))
+            },
+            'schedule-stage': {
+                toggleId: 'schedule-stage-display',
+                selectedValue: this.scheduleSelectedStage,
+                options: (this.scheduleStages || []).map(stage => ({
+                    value: stage,
+                    label: `Stage ${stage}`
+                }))
+            },
+            'league-year': {
+                toggleId: 'league-year-display',
+                selectedValue: this.leagueSelectedYear,
+                options: (this.leagueYears || []).map(year => ({
+                    value: year,
+                    label: this._formatYear(year)
+                }))
+            }
+        };
+        return configs[dropdownKey] || null;
+    },
+
+    toggleSelectorDropdown(dropdownKey) {
+        const config = this._getDropdownConfig(dropdownKey);
+        if (!config) return;
+
+        const toggle = document.getElementById(config.toggleId);
+        if (!toggle) return;
+
+        const existing = toggle.parentElement.querySelector('.selector-dropdown');
+        this.closeDropdown();
+        if (existing) return;
+
+        if (config.options.length === 0) return;
+
+        const dropdown = document.createElement('div');
+        dropdown.className = 'selector-dropdown';
+        dropdown.dataset.dropdown = dropdownKey;
+
+        dropdown.innerHTML = config.options.map(({ value, label }) => `
+            <div class="selector-dropdown-option${value === config.selectedValue ? ' selected' : ''}"
+                 data-dropdown="${dropdownKey}"
+                 data-value="${value}">${this._escapeHtml(label)}</div>
+        `).join('');
+
+        toggle.parentElement.appendChild(dropdown);
+
+        const selectedOption = dropdown.querySelector('.selector-dropdown-option.selected');
+        if (selectedOption && typeof selectedOption.scrollIntoView === 'function') {
+            selectedOption.scrollIntoView({ block: 'nearest' });
+        }
+    },
+
+    selectDropdownOption(dropdownKey, rawValue) {
+        const value = Number(rawValue);
+        this.closeDropdown();
+        if (rawValue === undefined || Number.isNaN(value)) return;
+
+        if (dropdownKey === 'league-year') {
+            if (value === this.leagueSelectedYear) return;
+            this.leagueSelectedYear = value;
+            const yearDisplay = document.getElementById('league-year-display');
+            if (yearDisplay) {
+                yearDisplay.textContent = this._formatYear(value);
+            }
+            this._loadLeagueTableForYear(value);
+            return;
+        }
+
+        if (dropdownKey === 'schedule-year') {
+            if (value === this.scheduleSelectedYear) return;
+            this.scheduleSelectedYear = value;
+        } else if (dropdownKey === 'schedule-stage') {
+            if (value === this.scheduleSelectedStage) return;
+            this.scheduleSelectedStage = value;
+        } else {
+            return;
+        }
+        this._fetchScheduleForCurrentSelection();
+    },
+
+    closeDropdown() {
+        document.querySelectorAll('.selector-dropdown').forEach(dropdown => dropdown.remove());
     },
 
     _renderScheduleMatches(matches) {
