@@ -2,6 +2,7 @@ package com.footballmanager.view
 
 import com.footballmanager.view.dto.ClubInfoView
 import com.footballmanager.view.dto.ClubScheduleView
+import com.footballmanager.view.dto.ClubSquadView
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
@@ -25,5 +26,10 @@ class PanelClubsController(
         @RequestParam year: Int? = null,
     ): ClubScheduleView {
         return panelClubsService.getClubSchedule(clubId, year)
+    }
+
+    @GetMapping("/{id}/squad")
+    fun getClubSquad(@PathVariable("id") clubId: UUID): ClubSquadView {
+        return panelClubsService.getClubSquad(clubId)
     }
 }

@@ -3,6 +3,8 @@ package com.footballmanager.view
 import com.footballmanager.model.club.repository.ClubRepository
 import com.footballmanager.model.match.entity.Match
 import com.footballmanager.model.match.repository.MatchRepository
+import com.footballmanager.model.player.repository.ContractRepository
+import com.footballmanager.model.player.repository.PlayerRepository
 import com.footballmanager.model.schedule.repository.RoundRepository
 import com.footballmanager.model.schedule.repository.ScheduleRepository
 import com.footballmanager.model.season.repository.SeasonRepository
@@ -11,8 +13,12 @@ import com.footballmanager.view.dto.ClubInfoView
 import com.footballmanager.view.dto.MatchOpponentView
 import com.footballmanager.time.TimeContext
 import com.footballmanager.view.dto.ClubScheduleView
+import com.footballmanager.view.dto.ClubSquadView
 import com.footballmanager.view.dto.MatchView
+import com.footballmanager.view.dto.PlayerView
 import org.springframework.stereotype.Service
+import java.time.Duration
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @Service
@@ -24,6 +30,8 @@ class PanelClubsService(
     private val roundRepository: RoundRepository,
     private val matchRepository: MatchRepository,
     private val tournamentRepository: TournamentRepository,
+    private val contractRepository: ContractRepository,
+    private val playerRepository: PlayerRepository,
 ) {
     fun getClubInfo(clubId: UUID): ClubInfoView {
         val club = clubRepository.getClub(clubId)
@@ -98,6 +106,22 @@ class PanelClubsService(
                     date = match.date,
                     tournamentId = tournament.id,
                     tournamentName = tournament.name,
+                )
+            }
+        )
+    }
+
+    fun getClubSquad(clubId: UUID): ClubSquadView {
+        val club = clubRepository.getClub(clubId)
+        val players = playerRepository.get(club.players)
+        val thisYear = timeContext.getDate()
+        return ClubSquadView(
+            players = players.map { player ->
+                val contract = contractRepository.get(player.contract!!)
+                PlayerView(
+                    name = player.name,
+                    age = ChronoUnit.YEARS.between(player.birthday, thisYear).toString(),
+                    contractExpirationDate = contract.expirationDate.toString(),
                 )
             }
         )

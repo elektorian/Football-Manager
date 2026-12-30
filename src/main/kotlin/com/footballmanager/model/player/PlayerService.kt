@@ -6,6 +6,7 @@ import com.footballmanager.model.player.repository.ContractRepository
 import com.footballmanager.model.player.repository.PlayerRepository
 import com.footballmanager.model.tournament.entity.Tournament
 import org.springframework.stereotype.Service
+import java.time.LocalDate
 import java.util.UUID
 
 @Service
@@ -17,6 +18,7 @@ class PlayerService(
         id: UUID,
         firstName: String,
         lastName: String,
+        birthDate: LocalDate,
         contract: Contract,
     ): Player {
         val player = Player(
@@ -24,6 +26,7 @@ class PlayerService(
             firstName = firstName,
             lastName = lastName,
             contract = contract.id,
+            birthday = birthDate,
         )
         contractRepository.addContract(contract)
         playerRepository.addPlayer(player)

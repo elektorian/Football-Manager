@@ -12,6 +12,7 @@ import com.footballmanager.model.tournament.entity.Tournament
 import com.footballmanager.model.tournament.repository.TournamentRepository
 import jakarta.annotation.PostConstruct
 import org.springframework.stereotype.Component
+import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
@@ -108,12 +109,14 @@ class FirstSeasonDataGenerator(
             id = UUID.randomUUID(),
             player = playerId,
             club = club,
+            expirationDate = LocalDate.now().plusYears(10),
         )
         val player = playerService.createPlayer(
             id = UUID.randomUUID(),
             contract = contract,
             firstName = "Ivan",
             lastName = "Ivanov",
+            birthDate = LocalDate.now().minusYears(20),
         )
         return player
     }

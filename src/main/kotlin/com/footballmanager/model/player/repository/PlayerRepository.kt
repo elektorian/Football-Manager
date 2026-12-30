@@ -14,4 +14,8 @@ class PlayerRepository {
     fun addPlayer(player: Player) {
         players[player.id] = player
     }
+
+    fun get(ids: Collection<UUID>): Collection<Player> {
+        return ids.map { players[it]!! }
+    }
 }
