@@ -9,9 +9,9 @@ import org.springframework.context.annotation.Primary
 import org.springframework.stereotype.Component
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.Month
+import java.time.temporal.TemporalAdjusters
 import java.util.UUID
-import java.util.concurrent.ThreadLocalRandom
+import kotlin.random.Random
 
 @Component
 @Primary
@@ -30,38 +30,35 @@ class LeagueScheduleGeneratorAI(
             "Number of clubs must be even and at least 4, got: ${clubs.size}"
         }
 
-        val n = clubs.size
-        val totalRounds = 2 * (n - 1)
-
-        val matchDates = generateMatchDates(year, totalRounds)
-        val firstHalfRoundCount = matchDates.firstHalf.size
-        val secondHalfRoundCount = totalRounds - firstHalfRoundCount
-
-        val firstHalfPairings = generateRoundRobinFirstHalf(clubs, firstHalfRoundCount)
-        val secondHalfPairings = generateRoundRobinSecondHalf(
-            clubs = clubs,
-            rounds = secondHalfRoundCount,
-            firstHalfRounds = firstHalfRoundCount,
+        val totalRounds = 2 * (clubs.size - 1)
+        val roundWeekends = selectWeekends(
+            available = generateWeekends(
+                startDate = LocalDate.of(year, 7, 10),
+                endDate = LocalDate.of(year + 1, 5, 21),
+            ),
+            roundsNeeded = totalRounds,
         )
 
-        val allDates = matchDates.firstHalf + matchDates.secondHalf
-        val allPairings = firstHalfPairings + secondHalfPairings
-
-        require(allDates.size >= allPairings.size) {
-            "Not enough match dates for ${allPairings.size} rounds, only ${allDates.size} available"
-        }
+        // Shuffle team order and home/away orientation so every generated season has a unique
+        // calendar while preserving the home/away alternation guarantees of the circle method.
+        val shuffledClubs = clubs.shuffled()
+        val flipHomeAdvantage = Random.nextBoolean()
+        val firstHalf = generateFirstHalfPairings(shuffledClubs, flipHomeAdvantage)
+        val secondHalf = generateSecondHalfPairings(firstHalf)
+        val allPairings = firstHalf + secondHalf
 
         val scheduleId = UUID.randomUUID()
         val rounds = mutableListOf<Round>()
 
-        for (i in allPairings.indices) {
-            val pairing = allPairings[i]
-            val weekend = allDates[i]
+        allPairings.forEachIndexed { index, pairing ->
+            val weekend = roundWeekends[index]
             val roundId = UUID.randomUUID()
-            val saturdayMatches = pairing.take(n / 4).shuffled(ThreadLocalRandom.current())
-            val sundayMatches = pairing.drop(n / 4).shuffled(ThreadLocalRandom.current())
+            val shuffledPairing = pairing.shuffled()
+            val saturdayMatchCount = shuffledPairing.size / 2
+            val saturdayPairs = shuffledPairing.take(saturdayMatchCount)
+            val sundayPairs = shuffledPairing.drop(saturdayMatchCount)
 
-            val dayMatches = saturdayMatches.map { (home, away) ->
+            val matches = saturdayPairs.map { (home, away) ->
                 matchService.create(
                     id = UUID.randomUUID(),
                     date = weekend.saturday,
@@ -69,7 +66,7 @@ class LeagueScheduleGeneratorAI(
                     awayTeam = away,
                     round = roundId,
                 )
-            } + sundayMatches.map { (home, away) ->
+            } + sundayPairs.map { (home, away) ->
                 matchService.create(
                     id = UUID.randomUUID(),
                     date = weekend.sunday,
@@ -81,8 +78,8 @@ class LeagueScheduleGeneratorAI(
 
             val round = roundService.createRound(
                 id = roundId,
-                stage = i + 1,
-                matches = dayMatches.map { it.id },
+                stage = index + 1,
+                matches = matches.map { it.id },
                 schedule = scheduleId,
             )
             rounds.add(round)
@@ -95,135 +92,109 @@ class LeagueScheduleGeneratorAI(
         )
     }
 
-    private fun generateMatchDates(year: Int, roundsNeeded: Int): MatchDates {
-        val firstHalfRounds = roundsNeeded / 2
-        val secondHalfRounds = roundsNeeded - firstHalfRounds
+    private fun generateWeekends(startDate: LocalDate, endDate: LocalDate): List<WeekendDates> {
+        var saturday = startDate.with(TemporalAdjusters.nextOrSame(DayOfWeek.SATURDAY))
+        val weekends = mutableListOf<WeekendDates>()
 
-        val firstHalf = generateHalfDates(
-            startDate = LocalDate.of(year, Month.JULY, 10),
-            endDate = LocalDate.of(year, Month.DECEMBER, 31),
-            rounds = firstHalfRounds,
-        )
-
-        val secondHalf = generateHalfDates(
-            startDate = LocalDate.of(year + 1, Month.FEBRUARY, 1),
-            endDate = LocalDate.of(year + 1, Month.MAY, 21),
-            rounds = secondHalfRounds,
-        )
-
-        return MatchDates(firstHalf, secondHalf)
-    }
-
-    private fun generateHalfDates(
-        startDate: LocalDate,
-        endDate: LocalDate,
-        rounds: Int,
-    ): List<WeekendDates> {
-        val allWeekends = mutableListOf<LocalDate>()
-        var current = startDate
-        while (current <= endDate) {
-            if (current.dayOfWeek == DayOfWeek.SATURDAY || current.dayOfWeek == DayOfWeek.SUNDAY) {
-                allWeekends.add(current)
-            }
-            current = current.plusDays(1)
+        while (!saturday.plusDays(1).isAfter(endDate)) {
+            weekends.add(WeekendDates(saturday = saturday, sunday = saturday.plusDays(1)))
+            saturday = saturday.plusWeeks(1)
         }
 
-        require(allWeekends.size * 2 >= rounds) {
-            "Not enough weekends between $startDate and $endDate for $rounds rounds (max ${allWeekends.size * 2}, found ${allWeekends.size})"
-        }
-
-        val shuffled = allWeekends.shuffled(ThreadLocalRandom.current())
-
-        return (0 until rounds).map { i ->
-            val reference = shuffled[i % shuffled.size]
-            val saturday = if (reference.dayOfWeek == DayOfWeek.SATURDAY) reference else reference.plusDays(1)
-            WeekendDates(saturday = saturday, sunday = saturday.plusDays(1))
-        }.sortedBy { it.saturday }
+        return weekends
     }
 
-    private fun generateRoundRobinFirstHalf(
+    private fun selectWeekends(available: List<WeekendDates>, roundsNeeded: Int): List<WeekendDates> {
+        require(available.size >= roundsNeeded) {
+            "Not enough weekends between ${available.firstOrNull()?.saturday ?: "N/A"} and " +
+                "${available.lastOrNull()?.sunday ?: "N/A"} for $roundsNeeded rounds " +
+                "(found ${available.size})"
+        }
+
+        if (roundsNeeded == 1) return listOf(available.first())
+
+        return (0 until roundsNeeded).map { index ->
+            val availableIndex = (index.toLong() * (available.size - 1) / (roundsNeeded - 1)).toInt()
+            available[availableIndex]
+        }
+    }
+
+    private fun generateFirstHalfPairings(
         clubs: List<UUID>,
-        rounds: Int,
+        flipHomeAdvantage: Boolean,
     ): List<List<Pair<UUID, UUID>>> {
         val n = clubs.size
         val fixedTeam = clubs[0]
-        val movable = clubs.subList(1, n)
-        val indices = movable.indices.toMutableList()
+        val rotating = clubs.subList(1, n).toMutableList()
+        val rounds = mutableListOf<List<Pair<UUID, UUID>>>()
 
-        val pairings = mutableListOf<List<Pair<UUID, UUID>>>()
-
-        for (round in 0 until rounds) {
+        for (roundIndex in 0 until n - 1) {
             val pairing = mutableListOf<Pair<UUID, UUID>>()
-            pairing.add(fixedTeam to movable[indices[0]])
+            pairing.add(
+                orientPair(
+                    first = fixedTeam,
+                    second = rotating[0],
+                    roundIndex = roundIndex,
+                    pairIndex = 0,
+                    flipHomeAdvantage = flipHomeAdvantage,
+                ),
+            )
 
-            for (i in 1 until n / 2) {
-                val home = movable[indices[i]]
-                val away = movable[indices[n - 1 - i]]
-                pairing.add(home to away)
+            for (pairIndex in 1 until n / 2) {
+                pairing.add(
+                    orientPair(
+                        first = rotating[pairIndex],
+                        second = rotating[n - 1 - pairIndex],
+                        roundIndex = roundIndex,
+                        pairIndex = pairIndex,
+                        flipHomeAdvantage = flipHomeAdvantage,
+                    ),
+                )
             }
 
-            pairings.add(pairing.toList())
+            rounds.add(pairing.toList())
 
-            if (round < rounds - 1) {
-                mirrorIndices(indices)
-            }
+            val firstRotating = rotating.removeAt(0)
+            rotating.add(firstRotating)
         }
 
-        return pairings
+        return rounds
     }
 
-    private fun generateRoundRobinSecondHalf(
-        clubs: List<UUID>,
-        rounds: Int,
-        firstHalfRounds: Int,
+    private fun orientPair(
+        first: UUID,
+        second: UUID,
+        roundIndex: Int,
+        pairIndex: Int,
+        flipHomeAdvantage: Boolean,
+    ): Pair<UUID, UUID> {
+        val swapSides = if (pairIndex == 0) {
+            roundIndex % 2 == 0
+        } else {
+            pairIndex % 2 == 0
+        }
+        val finalSwap = swapSides != flipHomeAdvantage
+        return if (finalSwap) second to first else first to second
+    }
+
+    private fun generateSecondHalfPairings(
+        firstHalf: List<List<Pair<UUID, UUID>>>,
     ): List<List<Pair<UUID, UUID>>> {
-        val n = clubs.size
-        val fixedTeam = clubs[0]
-        val movable = clubs.subList(1, n)
-        var indices = movable.indices.toMutableList()
+        // Reverse order keeps home/away form alternating. Shifting the reversed order by two
+        // rounds avoids mirror symmetry: return legs never land in symmetric rounds, and there
+        // is no immediate rematch between the last first-half round and first second-half round.
+        val reversedRounds = firstHalf.asReversed()
+        val shift = SECOND_HALF_ROTATION % reversedRounds.size
+        val shiftedRounds = reversedRounds.takeLast(shift) + reversedRounds.dropLast(shift)
 
-        for (round in 0 until firstHalfRounds) {
-            mirrorIndices(indices)
+        return shiftedRounds.map { round ->
+            round.map { (home, away) -> away to home }
         }
-
-        val pairings = mutableListOf<List<Pair<UUID, UUID>>>()
-
-        for (round in 0 until rounds) {
-            val pairing = mutableListOf<Pair<UUID, UUID>>()
-            pairing.add(fixedTeam to movable[indices[0]])
-
-            for (i in 1 until n / 2) {
-                val home = movable[indices[n - 1 - i]]
-                val away = movable[indices[i]]
-                pairing.add(home to away)
-            }
-
-            pairings.add(pairing.toList())
-
-            if (round < rounds - 1) {
-                mirrorIndices(indices)
-            }
-        }
-
-        return pairings
     }
 
-    private fun mirrorIndices(indices: MutableList<Int>) {
-        val n = indices.size
-        val mirrored = indices.toMutableList()
-        for (i in 1 until n / 2) {
-            val temp = mirrored[i]
-            mirrored[i] = mirrored[n - 1 - i]
-            mirrored[n - 1 - i] = temp
-        }
-        indices.clear()
-        indices.addAll(mirrored)
+    private companion object {
+        const val SECOND_HALF_ROTATION = 2
     }
-
-    private data class MatchDates(
-        val firstHalf: List<WeekendDates>,
-        val secondHalf: List<WeekendDates>,
-    )
 
     private data class WeekendDates(
         val saturday: LocalDate,
