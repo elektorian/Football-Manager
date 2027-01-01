@@ -1,4 +1,4 @@
-package com.footballmanager.tournaments
+package com.footballmanager.model.tournament.standing
 
 import com.footballmanager.model.club.repository.ClubRepository
 import com.footballmanager.model.common.CommonRepository
@@ -6,8 +6,8 @@ import com.footballmanager.model.match.repository.MatchRepository
 import com.footballmanager.model.schedule.repository.RoundRepository
 import com.footballmanager.model.schedule.repository.ScheduleRepository
 import com.footballmanager.model.tournament.repository.TournamentRepository
-import com.footballmanager.tournaments.model.LeagueInfo
-import com.footballmanager.tournaments.model.LeagueTeamInfo
+import com.footballmanager.model.tournament.standing.model.LeagueInfo
+import com.footballmanager.model.tournament.standing.model.LeagueTeamInfo
 import org.springframework.stereotype.Service
 import java.util.UUID
 

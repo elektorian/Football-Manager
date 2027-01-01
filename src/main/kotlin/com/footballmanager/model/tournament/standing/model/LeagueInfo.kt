@@ -1,4 +1,4 @@
-package com.footballmanager.tournaments.model
+package com.footballmanager.model.tournament.standing.model
 
 import java.util.UUID
 

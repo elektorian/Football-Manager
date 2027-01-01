@@ -1,8 +1,8 @@
 package com.footballmanager.view
 
 import com.footballmanager.view.dto.ScheduleView
-import com.footballmanager.tournaments.LeagueTableCalculator
-import com.footballmanager.tournaments.model.LeagueInfo
+import com.footballmanager.model.tournament.standing.LeagueTableCalculator
+import com.footballmanager.model.tournament.standing.model.LeagueInfo
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
