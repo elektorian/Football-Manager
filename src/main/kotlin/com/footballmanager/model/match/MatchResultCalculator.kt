@@ -59,8 +59,8 @@ class MatchResultCalculator(
         return MatchTeamResult(
             clubId = clubId,
             scored = scored,
-            goals = (0..scored).map { whoPlayed.random() },
-            assists = (0..scored / 2).map { whoPlayed.random() },
+            goals = (0..scored).map { whoPlayed.random() }.groupingBy { it }.eachCount(),
+            assists = (0..scored / 2).map { whoPlayed.random() }.groupingBy { it }.eachCount(),
         )
     }
 

@@ -1,5 +1,6 @@
 package com.footballmanager.view
 
+import com.footballmanager.view.dto.player.PlayerHistoryView
 import com.footballmanager.view.dto.player.PlayerProfileView
 import com.footballmanager.view.service.PanelPlayerService
 import org.springframework.web.bind.annotation.GetMapping
@@ -16,5 +17,10 @@ class PanelPlayerController(
     @GetMapping("/{id}/profile")
     fun profile(@PathVariable("id") playerId: UUID): PlayerProfileView {
         return panelPlayerService.formProfile(playerId)
+    }
+
+    @GetMapping("/{id}/history")
+    fun history(@PathVariable("id") playerId: UUID): PlayerHistoryView {
+        return panelPlayerService.formHistory(playerId)
     }
 }

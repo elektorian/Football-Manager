@@ -24,4 +24,14 @@ class SeasonRepository {
     fun getAllSeasons(): List<Season> {
         return seasons.values.toList()
     }
+
+    fun findByClubAndYearRange(
+        clubId: UUID,
+        startYear: Int,
+        endYear: Int,
+    ): Collection<Season> {
+        return seasons.values.filter {
+            it.clubs.contains(clubId) && it.year in startYear..endYear
+        }
+    }
 }

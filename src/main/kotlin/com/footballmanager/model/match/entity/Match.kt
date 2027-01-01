@@ -18,15 +18,18 @@ data class Match(
 ) {
     fun isParticipant(teamId: UUID) = homeTeam == teamId || awayTeam == teamId
 
+    fun isPlayerInResult(playerId: UUID): Boolean {
+        if (this.result == null) return false
+        if (homeTeamSquad!!.start.contains(playerId)) return true
+        if (homeTeamSquad!!.bench.contains(playerId)) return true
+        if (awayTeamSquad!!.start.contains(playerId)) return true
+        if (awayTeamSquad!!.bench.contains(playerId)) return true
+        return false
+    }
+
     fun getOpponent(teamId: UUID): UUID {
         if (homeTeam == teamId) return awayTeam
         if (awayTeam == teamId) return homeTeam
-        throw IllegalArgumentException("Team $teamId does not belong to match")
-    }
-
-    fun getResultByTeam(teamId: UUID): MatchTeamResult? {
-        if (homeTeam == teamId) return result?.homeTeamResult
-        if (awayTeam == teamId) return result?.awayTeamResult
         throw IllegalArgumentException("Team $teamId does not belong to match")
     }
 

@@ -16,4 +16,8 @@ class RoundRepository {
     fun get(id: UUID): Round {
         return rounds[id]!!
     }
+
+    fun get(ids: Collection<UUID>): List<Round> {
+        return ids.map { get(it) }
+    }
 }

@@ -9,12 +9,11 @@ import com.footballmanager.model.season.SeasonService
 import com.footballmanager.model.season.entity.Season
 import com.footballmanager.model.tournament.TournamentService
 import com.footballmanager.model.tournament.entity.Tournament
-import com.footballmanager.model.tournament.repository.TournamentRepository
+import com.footballmanager.time.TimeContext
 import jakarta.annotation.PostConstruct
 import org.springframework.stereotype.Component
 import java.time.LocalDate
 import java.util.UUID
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
 
 @Component
@@ -23,6 +22,7 @@ class FirstSeasonDataGenerator(
     private val seasonService: SeasonService,
     private val clubService: ClubService,
     private val playerService: PlayerService,
+    private val timeContext: TimeContext,
 ) {
     @PostConstruct
     fun setup() {
@@ -112,7 +112,8 @@ class FirstSeasonDataGenerator(
             id = UUID.randomUUID(),
             player = playerId,
             club = club,
-            expirationDate = LocalDate.now().plusYears(10),
+            startYear = timeContext.getYear(),
+            endYear = timeContext.getYear().plus(10),
         )
         val player = playerService.createPlayer(
             id = playerId,

@@ -60,8 +60,8 @@ class PanelClubsService(
                 MatchOpponentView(
                     opponentId = opponent.id,
                     opponentName = opponent.name,
-                    ourGoals = it.getResultByTeam(clubId)?.scored,
-                    opponentGoals = it.getResultByTeam(opponent.id)?.scored,
+                    ourGoals = it.getTeamInfo(clubId).result?.scored,
+                    opponentGoals = it.getTeamInfo(opponent.id).result?.scored,
                     date = it.date,
                     tournamentId = tournament.id,
                     tournamentName = tournament.name,
@@ -96,8 +96,8 @@ class PanelClubsService(
                 MatchOpponentView(
                     opponentId = opponent.id,
                     opponentName = opponent.name,
-                    ourGoals = match.getResultByTeam(clubId)?.scored,
-                    opponentGoals = match.getResultByTeam(opponent.id)?.scored,
+                    ourGoals = match.getTeamInfo(clubId).result?.scored,
+                    opponentGoals = match.getTeamInfo(opponent.id).result?.scored,
                     date = match.date,
                     tournamentId = tournament.id,
                     tournamentName = tournament.name,
@@ -118,7 +118,7 @@ class PanelClubsService(
                     playerId = player.id,
                     name = player.name,
                     age = player.age(thisYear).toString(),
-                    contractExpirationDate = contract.expirationDate.toString(),
+                    contractExpirationDate = contract.endYear.toString(),
                 )
             }
         )

@@ -6,5 +6,5 @@ import java.util.UUID
 data class PlayerContractView(
     val clubId: UUID,
     val clubName: String,
-    val expirationDate: LocalDate,
+    val endYear: Int,
 )

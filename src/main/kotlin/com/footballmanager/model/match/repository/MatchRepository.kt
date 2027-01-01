@@ -21,4 +21,8 @@ class MatchRepository {
     fun get(id: UUID): Match {
         return matches[id]!!
     }
+
+    fun get(ids: Collection<UUID>): List<Match> {
+        return ids.map { matches[it]!! }
+    }
 }
