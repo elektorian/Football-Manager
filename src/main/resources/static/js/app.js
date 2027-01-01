@@ -4,6 +4,7 @@ const App = {
         AdvanceWidget.init();
         TournamentsPanel.init();
         ClubPanel.init();
+        PlayerPanel.init();
         this.bindGlobalEvents();
         this.renderInitialContent();
     },
@@ -31,6 +32,12 @@ const App = {
             const { page, panel } = Router.parseHash();
             setState(page, panel);
             Router.loadPage(page, panel).catch(err => console.error('[App] renderInitialContent tournaments error:', err));
+            return;
+        }
+        if (hash && (hash === 'player' || hash.startsWith('player/'))) {
+            const { page, panel } = Router.parseHash();
+            setState(page, panel);
+            Router.loadPage(page, panel).catch(err => console.error('[App] renderInitialContent player error:', err));
             return;
         }
         
@@ -77,6 +84,10 @@ const App = {
             club: {
                 title: 'Club',
                 content: this.getClubContent(panel)
+            },
+            player: {
+                title: 'Player',
+                content: null
             }
         };
 

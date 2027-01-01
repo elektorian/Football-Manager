@@ -7,6 +7,8 @@ const SQUAD_COLUMN_WIDTHS = {
     age: 90,
     contractExpirationDate: 180
 };
+// Row metadata used for links/navigation; it must not become a visible column.
+const SQUAD_META_KEYS = new Set(['playerId']);
 
 const ClubPanel = {
     currentTab: 'info',
@@ -324,6 +326,7 @@ const ClubPanel = {
         const seen = new Set();
         rows.forEach(row => {
             Object.keys(row).forEach(key => {
+                if (SQUAD_META_KEYS.has(key)) return;
                 if (!seen.has(key)) {
                     seen.add(key);
                     keys.push(key);
@@ -392,7 +395,8 @@ const ClubPanel = {
         const bodyRows = rows.map(row => {
             const cells = columns.map(column => {
                 const value = this._getSquadCellValue(row, column.key);
-                return `<td title="${this._escapeAttr(value)}">${this._escapeHtml(value)}</td>`;
+                const cellHtml = this._renderSquadCell(row, column, value);
+                return `<td title="${this._escapeAttr(value)}">${cellHtml}</td>`;
             }).join('');
             return `<tr>${cells}</tr>`;
         }).join('');
@@ -409,6 +413,13 @@ const ClubPanel = {
 
         content.scrollTop = scrollTop;
         content.scrollLeft = scrollLeft;
+    },
+
+    _renderSquadCell(row, column, value) {
+        if (column.key === 'name' && row && row.playerId) {
+            return EntityLink.render('player', row.playerId, value);
+        }
+        return this._escapeHtml(value);
     },
 
     _getSquadCellValue(row, key) {

@@ -57,8 +57,22 @@ const Router = {
         if (page === 'tournaments') {
             return await this.fetchTournamentsContent(panel);
         }
+        if (page === 'player') {
+            return await this.fetchPlayerContent(panel);
+        }
         const pageData = App.getPageContent(page, panel);
         return pageData.content;
+    },
+
+    async fetchPlayerContent(panel) {
+        const playerId = panel && panel !== 'player' ? panel : null;
+        const html = PlayerPanel.renderContent(playerId);
+        setTimeout(() => {
+            if (playerId) {
+                PlayerPanel.loadProfile();
+            }
+        }, 0);
+        return html;
     },
 
     async fetchTournamentsContent(panel) {

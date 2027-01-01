@@ -23,6 +23,9 @@ const PanelManager = {
         if (window.TournamentsPanel && typeof TournamentsPanel.resetState === 'function') {
             TournamentsPanel.resetState();
         }
+        if (window.PlayerPanel && typeof PlayerPanel.resetState === 'function') {
+            PlayerPanel.resetState();
+        }
         
         // Handle club page - navigate to selected club if available
         if (page === 'club') {

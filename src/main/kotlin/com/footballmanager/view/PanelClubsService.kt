@@ -121,6 +121,7 @@ class PanelClubsService(
             players = players.map { player ->
                 val contract = contractRepository.get(player.contract!!)
                 PlayerView(
+                    playerId = player.id,
                     name = player.name,
                     age = player.age(thisYear).toString(),
                     contractExpirationDate = contract.expirationDate.toString(),

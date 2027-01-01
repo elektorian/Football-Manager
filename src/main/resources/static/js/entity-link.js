@@ -1,5 +1,5 @@
 // Central registry for name -> detail page cross-links.
-// Future entity types: EntityLink.register('player', 'player', id => `player/${encodeURIComponent(id)}`).
+// Future entity types: EntityLink.register('coach', 'coach', id => `coach/${encodeURIComponent(id)}`).
 const EntityLink = {
     routes: {
         club: {
@@ -9,6 +9,10 @@ const EntityLink = {
         tournament: {
             page: 'tournaments',
             buildHash: id => `tournaments/${encodeURIComponent(id)}`
+        },
+        player: {
+            page: 'player',
+            buildHash: id => `player/${encodeURIComponent(id)}`
         }
     },
 
