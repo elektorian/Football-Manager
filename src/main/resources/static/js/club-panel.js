@@ -258,7 +258,7 @@ const ClubPanel = {
 
         return `
             <div class="recent-match-card">
-                <div class="match-opponent">${this._escapeHtml(match.opponentName)}</div>
+                <div class="match-opponent">${EntityLink.render('club', match.opponentId, match.opponentName || '')}</div>
                 <div class="match-score">${ourGoals} - ${opponentGoals}</div>
                 <div class="match-date">${this.formatDate(match.date)}</div>
             </div>
@@ -555,8 +555,8 @@ const ClubPanel = {
 
             return `
                 <tr>
-                    <td class="schedule-tournament-name">${this._escapeHtml(match.tournamentName || '')}</td>
-                    <td class="schedule-opponent-name">${this._escapeHtml(match.opponentName || '')}</td>
+                    <td class="schedule-tournament-name">${EntityLink.render('tournament', match.tournamentId, match.tournamentName || '')}</td>
+                    <td class="schedule-opponent-name">${EntityLink.render('club', match.opponentId, match.opponentName || '')}</td>
                     <td>
                         <span class="match-score">
                             <span class="score-home">${ourGoals}</span> : <span class="score-away">${opponentGoals}</span>
@@ -681,11 +681,13 @@ const ClubPanel = {
     },
 
     navigateToClub(id, name) {
-        window.location.hash = `club/${id}`;
-        setState('club', id);
-        if (AppState) {
-            AppState.selectedClubId = id;
+        if (window.EntityLink) {
+            EntityLink.navigate('club', id);
+            return;
         }
+        AppState.selectedClubId = id;
+        setState('club', id);
+        window.location.hash = `club/${id}`;
     },
 
     _escapeHtml(text) {

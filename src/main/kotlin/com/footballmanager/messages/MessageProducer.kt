@@ -29,7 +29,9 @@ class MessageProducer(
             val awayClub = clubRepository.getClub(it.awayTeam)
             MatchOverview(
                 matchId = it.id,
+                homeTeamId = homeClub.id,
                 homeTeamName = homeClub.name,
+                awayTeamId = awayClub.id,
                 awayTeamName = awayClub.name,
                 date = it.date,
                 homeTeamScore = it.result?.homeTeamResult?.scored,

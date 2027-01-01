@@ -11,11 +11,12 @@ const App = {
     renderInitialContent() {
         console.log('[App] renderInitialContent started');
         
-        // Check if we have a club ID in the hash (direct navigation to club page)
+        // Direct navigation to an entity route in the hash
         const hash = window.location.hash.slice(1);
         if (hash && hash.startsWith('club/')) {
             const clubId = hash.split('/')[1];
             if (clubId) {
+                AppState.selectedClubId = clubId;
                 setState('club', clubId);
                 Router.loadPage('club', clubId).then(() => {
                     if (ClubPanel.loadClubInfo) {
@@ -25,6 +26,12 @@ const App = {
                 }).catch(err => console.error('[App] renderInitialContent club error:', err));
                 return;
             }
+        }
+        if (hash && (hash === 'tournaments' || hash.startsWith('tournaments/'))) {
+            const { page, panel } = Router.parseHash();
+            setState(page, panel);
+            Router.loadPage(page, panel).catch(err => console.error('[App] renderInitialContent tournaments error:', err));
+            return;
         }
         
         Router.loadPage('incoming', 'incoming').then(() => {
@@ -190,11 +197,11 @@ const App = {
             return `
                 <div class="match-row">
                     <span class="match-date">${date}</span>
-                    <span class="match-teams">${match.homeTeamName || ''}</span>
+                    <span class="match-teams">${EntityLink.render('club', match.homeTeamId, match.homeTeamName || '')}</span>
                     <span class="match-score">
                         <span class="score-home">${homeScore}</span> : <span class="score-away">${awayScore}</span>
                     </span>
-                    <span class="match-teams">${match.awayTeamName || ''}</span>
+                    <span class="match-teams">${EntityLink.render('club', match.awayTeamId, match.awayTeamName || '')}</span>
                 </div>
             `;
         }).join('');
@@ -208,6 +215,7 @@ const App = {
 };
 
 Router.init();
+EntityLink.init();
 PanelManager.init();
 LeagueTable.init();
 App.init();

@@ -65,6 +65,7 @@ class PanelClubsService(
                 }.let { s -> tournamentRepository.get(s.tournament) }
                 val opponent = clubRepository.getClub(it.getOpponent(clubId))
                 MatchOpponentView(
+                    opponentId = opponent.id,
                     opponentName = opponent.name,
                     ourGoals = it.getResultByTeam(clubId)?.scored,
                     opponentGoals = it.getResultByTeam(opponent.id)?.scored,
@@ -100,6 +101,7 @@ class PanelClubsService(
             matches = matches.map { (tournament, match) ->
                 val opponent = clubRepository.getClub(match.getOpponent(clubId))
                 MatchOpponentView(
+                    opponentId = opponent.id,
                     opponentName = opponent.name,
                     ourGoals = match.getResultByTeam(clubId)?.scored,
                     opponentGoals = match.getResultByTeam(opponent.id)?.scored,

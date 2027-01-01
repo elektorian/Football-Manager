@@ -25,6 +25,9 @@ const Router = {
 
     handleHashChange() {
         const { page, panel } = this.parseHash();
+        if (page === 'club' && panel !== 'club') {
+            AppState.selectedClubId = panel;
+        }
         setState(page, panel);
         this.loadPage(page, panel).then(() => {
             if (page === 'incoming' && panel === 'incoming' && App.loadMessages) {
@@ -52,19 +55,24 @@ const Router = {
 
     async fetchContent(page, panel) {
         if (page === 'tournaments') {
-            return await this.fetchTournamentsContent();
+            return await this.fetchTournamentsContent(panel);
         }
         const pageData = App.getPageContent(page, panel);
         return pageData.content;
     },
 
-    async fetchTournamentsContent() {
-        const tournamentId = 'de124c17-15e1-4e72-80a9-c4fb22d8b5f9';
+    async fetchTournamentsContent(panel) {
+        const defaultTournamentId = 'de124c17-15e1-4e72-80a9-c4fb22d8b5f9';
+        const tournamentId = panel && this._isUuid(panel) ? panel : defaultTournamentId;
         const html = TournamentsPanel.renderContent(tournamentId);
         setTimeout(() => {
             TournamentsPanel.loadPageContent(tournamentId);
         }, 0);
         return html;
+    },
+
+    _isUuid(value) {
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
     },
 
     renderContent(page, panel, content) {

@@ -419,11 +419,11 @@ const TournamentsPanel = {
             return `
                 <div class="match-row">
                     <span class="match-date">${date}</span>
-                    <span class="match-teams">${this._escapeHtml(match.homeTeamName || '')}</span>
+                    <span class="match-teams">${EntityLink.render('club', match.homeTeamId, match.homeTeamName || '')}</span>
                     <span class="match-score">
                         <span class="score-home">${homeScore}</span> : <span class="score-away">${awayScore}</span>
                     </span>
-                    <span class="match-teams">${this._escapeHtml(match.awayTeamName || '')}</span>
+                    <span class="match-teams">${EntityLink.render('club', match.awayTeamId, match.awayTeamName || '')}</span>
                 </div>
             `;
         }).join('');

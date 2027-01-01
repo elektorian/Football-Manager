@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.util.UUID
 
 data class MatchOpponentView(
+    val opponentId: UUID,
     val opponentName: String,
     val ourGoals: Int?,
     val opponentGoals: Int?,

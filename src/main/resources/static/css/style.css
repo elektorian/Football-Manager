@@ -726,6 +726,19 @@ body {
     margin-top: 16px;
 }
 
+/* Entity cross-links */
+.entity-link {
+    color: #0066cc;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.entity-link:hover {
+    color: #004499;
+    text-decoration: underline;
+}
+
 /* Club panel */
 .club-panel {
     display: flex;
