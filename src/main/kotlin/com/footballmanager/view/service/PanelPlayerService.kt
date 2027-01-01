@@ -18,7 +18,8 @@ class PanelPlayerService(
 ) {
     fun formProfile(playerId: UUID): PlayerProfileView {
         val player = playerRepository.get(playerId)
-        val contract = player.contract
+        val contract = player.contracts
+            .lastOrNull()
             ?.let { contractRepository.get(it) }
             ?.let {
                 val club = clubRepository.getClub(it.club)

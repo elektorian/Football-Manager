@@ -113,7 +113,7 @@ class PanelClubsService(
         val thisYear = timeContext.getDate()
         return ClubSquadView(
             players = players.map { player ->
-                val contract = contractRepository.get(player.contract!!)
+                val contract = contractRepository.get(player.contracts.last())
                 PlayerView(
                     playerId = player.id,
                     name = player.name,

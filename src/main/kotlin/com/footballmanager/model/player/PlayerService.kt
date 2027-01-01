@@ -8,6 +8,7 @@ import com.footballmanager.model.tournament.entity.Tournament
 import org.springframework.stereotype.Service
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArraySet
 
 @Service
 class PlayerService(
@@ -25,7 +26,7 @@ class PlayerService(
             id = id,
             firstName = firstName,
             lastName = lastName,
-            contract = contract.id,
+            contracts = CopyOnWriteArraySet<UUID>().apply { add(contract.id) },
             birthday = birthDate,
         )
         contractRepository.addContract(contract)
