@@ -13,12 +13,12 @@ class ClubService(
     fun createClub(
         name: String,
         id: UUID,
-        players: CopyOnWriteArraySet<UUID>,
+        contracts: CopyOnWriteArraySet<UUID>,
     ): Club {
         val club = Club(
             id = id,
             name = name,
-            players = players,
+            contracts = contracts,
         )
         clubRepository.addClub(club)
         return club

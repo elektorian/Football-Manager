@@ -9,17 +9,10 @@ import com.footballmanager.model.schedule.repository.RoundRepository
 import com.footballmanager.model.schedule.repository.ScheduleRepository
 import com.footballmanager.model.season.repository.SeasonRepository
 import com.footballmanager.model.tournament.repository.TournamentRepository
-import com.footballmanager.view.dto.ClubInfoView
-import com.footballmanager.view.dto.MatchOpponentView
 import com.footballmanager.time.TimeContext
-import com.footballmanager.view.dto.ClubScheduleView
-import com.footballmanager.view.dto.ClubSquadView
-import com.footballmanager.view.dto.MatchView
-import com.footballmanager.view.dto.PlayerView
+import com.footballmanager.view.dto.*
 import org.springframework.stereotype.Service
-import java.time.Duration
-import java.time.temporal.ChronoUnit
-import java.util.UUID
+import java.util.*
 
 @Service
 class PanelClubsService(
@@ -115,7 +108,8 @@ class PanelClubsService(
 
     fun getClubSquad(clubId: UUID): ClubSquadView {
         val club = clubRepository.getClub(clubId)
-        val players = playerRepository.get(club.players)
+        val contracts = contractRepository.get(club.contracts)
+        val players = playerRepository.get(contracts.map { it.player })
         val thisYear = timeContext.getDate()
         return ClubSquadView(
             players = players.map { player ->

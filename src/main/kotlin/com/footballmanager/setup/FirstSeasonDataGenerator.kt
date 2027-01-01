@@ -82,11 +82,11 @@ class FirstSeasonDataGenerator(
 
     private fun createClub(name: String): Club {
         val clubId = UUID.randomUUID()
-        val players = (1..20).mapTo(CopyOnWriteArraySet()) { i -> generatePlayer(clubId, i).id }
+        val contracts = (1..20).mapTo(CopyOnWriteArraySet()) { i -> generatePlayer(clubId, i).contract!! }
         val club = clubService.createClub(
             id = clubId,
             name = name,
-            players = players
+            contracts = contracts,
         )
         return club
     }

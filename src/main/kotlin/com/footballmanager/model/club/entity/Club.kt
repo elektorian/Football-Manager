@@ -6,5 +6,5 @@ import java.util.concurrent.CopyOnWriteArraySet
 data class Club(
     val id: UUID,
     val name: String,
-    val players: CopyOnWriteArraySet<UUID>,
+    val contracts: CopyOnWriteArraySet<UUID>,
 )

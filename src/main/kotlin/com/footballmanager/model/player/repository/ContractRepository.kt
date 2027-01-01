@@ -1,9 +1,8 @@
 package com.footballmanager.model.player.repository
 
 import com.footballmanager.model.player.entity.Contract
-import com.footballmanager.model.player.entity.Player
 import org.springframework.stereotype.Repository
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 @Repository
@@ -16,5 +15,9 @@ class ContractRepository {
 
     fun get(id: UUID): Contract {
         return contracts[id]!!
+    }
+
+    fun get(ids: Collection<UUID>): Collection<Contract> {
+        return ids.map { contracts[it]!! }
     }
 }
