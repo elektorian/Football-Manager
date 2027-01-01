@@ -1096,6 +1096,57 @@ body.squad-column-resizing * {
     display: block;
 }
 
+.player-content .tab-content[data-tab="history"] {
+    overflow: hidden;
+}
+
+.player-content .tab-content.active[data-tab="history"] {
+    display: flex;
+    flex-direction: column;
+}
+
+.player-history-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 0 8px 8px 0;
+}
+
+.player-history-table {
+    min-width: 760px;
+}
+
+.player-history-table th.player-history-sort-header {
+    cursor: pointer;
+}
+
+.player-history-table td.history-season,
+.player-history-table td.history-number {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.player-history-table td.history-club,
+.player-history-table td.history-tournament {
+    text-align: left;
+    padding-left: 16px;
+    white-space: nowrap;
+}
+
+.player-history-table tr.player-history-summary-row {
+    font-weight: bold;
+    background-color: #f5f5f5;
+}
+
+.player-history-table tr.player-history-summary-row td {
+    border-top: 2px solid #cccccc;
+    border-bottom: none;
+}
+
+.player-history-table tbody tr.player-history-summary-row:hover {
+    background-color: #f5f5f5;
+}
+
 .player-profile {
     display: flex;
     flex-direction: column;

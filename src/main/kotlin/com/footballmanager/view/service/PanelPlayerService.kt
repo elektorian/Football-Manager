@@ -71,21 +71,24 @@ class PanelPlayerService(
                 val tournament = tournamentRepository.get(season.tournament)
                 val goals = matches.sumOf { it.getTeamInfo(club.id).result!!.goals[playerId] ?: 0 }
                 val assists = matches.sumOf { it.getTeamInfo(club.id).result!!.assists[playerId] ?: 0 }
+                val matchesFromStart = matches.filter { it.getTeamInfo(club.id).squad!!.start.contains(playerId) }.size
+                val matchesFromBench = matches.filter { it.getTeamInfo(club.id).squad!!.bench.contains(playerId) }.size
                 PlayerHistoryPeriodView(
                     clubId = club.id,
                     clubName = club.name,
                     tournamentId = tournament.id,
                     tournamentName = tournament.name,
                     season = season.year,
-                    matches = matches.size,
+                    matchesFromStart = matchesFromStart,
+                    matchesFromBench = matchesFromBench,
                     goals = goals,
                     assists = assists,
                 )
             }
-        }
+        }.sortedByDescending { it.season }
         return PlayerHistoryView(
             periods = periods,
-            matchesSum = periods.sumOf { it.matches },
+            matchesSum = periods.sumOf { it.matchesFromStart },
             goalsSum = periods.sumOf { it.goals },
             assistsSum = periods.sumOf { it.assists },
         )

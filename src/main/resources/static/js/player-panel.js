@@ -1,16 +1,42 @@
+const PLAYER_HISTORY_COLUMNS = [
+    { key: 'season', label: 'Season', numeric: true },
+    { key: 'clubName', label: 'Club', numeric: false },
+    { key: 'tournamentName', label: 'Tournament', numeric: false },
+    { key: 'matchesFromStart', label: 'Matches', numeric: true },
+    { key: 'goals', label: 'Goals', numeric: true },
+    { key: 'assists', label: 'Assists', numeric: true }
+];
+
 const PlayerPanel = {
     currentTab: 'profile',
     playerId: null,
     profile: null,
+
+    // Player history state
+    historyPeriods: [],
+    historySummary: { matches: 0, matchesFromBench: null, goals: 0, assists: 0 },
+    historySortColumn: 'season',
+    historySortDirection: 'desc',
+    historyLoaded: false,
+    _historyRequestSeq: 0,
+
     loadEpoch: 0,
     _profileRequestSeq: 0,
 
     init() {
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.player-panel')) return;
+
             const tabBtn = e.target.closest('.player-panel .tab-btn');
-            if (!tabBtn) return;
-            this.switchTab(tabBtn.dataset.tab);
+            if (tabBtn) {
+                this.switchTab(tabBtn.dataset.tab);
+                return;
+            }
+
+            const historySortHeader = e.target.closest('.player-history-sort-header');
+            if (historySortHeader) {
+                this.sortHistory(historySortHeader.dataset.historySortKey);
+            }
         });
     },
 
@@ -19,6 +45,13 @@ const PlayerPanel = {
         this.currentTab = 'profile';
         this.profile = null;
         this._profileRequestSeq += 1;
+
+        this.historyPeriods = [];
+        this.historySummary = { matches: 0, matchesFromBench: null, goals: 0, assists: 0 };
+        this.historySortColumn = 'season';
+        this.historySortDirection = 'desc';
+        this.historyLoaded = false;
+        this._historyRequestSeq += 1;
         this.loadEpoch += 1;
 
         return `
@@ -36,7 +69,11 @@ const PlayerPanel = {
                         </div>
                     </div>
                     <div class="tab-content" data-tab="history">
-                        <div class="tab-placeholder">History is not available yet</div>
+                        <div class="player-history-scroll" id="player-history-content">
+                            ${this.playerId
+                                ? '<div class="tab-placeholder">Loading history...</div>'
+                                : '<div class="tab-placeholder">Player not selected</div>'}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -55,6 +92,10 @@ const PlayerPanel = {
         panel.querySelectorAll('.tab-content').forEach(content => {
             content.classList.toggle('active', content.dataset.tab === tab);
         });
+
+        if (tab === 'history' && !this.historyLoaded && this.playerId) {
+            this.loadHistory();
+        }
     },
 
     async loadProfile() {
@@ -103,8 +144,8 @@ const PlayerPanel = {
         const clubHtml = hasContract
             ? EntityLink.render('club', contract.clubId, contract.clubName || '')
             : '\u2014';
-        const contractUntil = hasContract
-            ? this._formatContractYear(contract.expirationDate)
+        const contractUntil = hasContract && contract.endYear !== null && contract.endYear !== undefined
+            ? String(contract.endYear)
             : '\u2014';
 
         content.innerHTML = `
@@ -135,6 +176,178 @@ const PlayerPanel = {
         `;
     },
 
+    async loadHistory() {
+        if (!this.playerId) return;
+
+        const epoch = this.loadEpoch;
+        const requestSeq = ++this._historyRequestSeq;
+        this._renderHistoryMessage('Loading history...');
+
+        try {
+            const response = await fetch(`/panel/player/${encodeURIComponent(this.playerId)}/history`);
+            if (!response.ok) throw new Error('Failed to load player history');
+            const data = await response.json();
+            if (epoch !== this.loadEpoch || requestSeq !== this._historyRequestSeq) return;
+
+            this.historyPeriods = Array.isArray(data.periods) ? data.periods : [];
+            const hasBenchData = this.historyPeriods.some(period =>
+                period && period.matchesFromBench !== null && period.matchesFromBench !== undefined && period.matchesFromBench !== ''
+            );
+            this.historySummary = {
+                matches: this._toNumber(data.matchesSum),
+                matchesFromBench: hasBenchData
+                    ? this.historyPeriods.reduce((sum, period) => sum + this._toNumber(period ? period.matchesFromBench : 0), 0)
+                    : null,
+                goals: this._toNumber(data.goalsSum),
+                assists: this._toNumber(data.assistsSum)
+            };
+            this.historyLoaded = true;
+            this._renderHistoryTable();
+        } catch (error) {
+            if (epoch !== this.loadEpoch || requestSeq !== this._historyRequestSeq) return;
+            console.error('[PlayerPanel] Error loading player history:', error);
+            this._renderHistoryMessage('Failed to load player history', true);
+        }
+    },
+
+    _renderHistoryMessage(text, isError = false) {
+        const content = document.getElementById('player-history-content');
+        if (!content) return;
+        const className = isError ? 'error-message' : 'tab-placeholder';
+        content.innerHTML = `<div class="${className}">${this._escapeHtml(text)}</div>`;
+    },
+
+    _renderHistoryTable() {
+        const content = document.getElementById('player-history-content');
+        if (!content) return;
+
+        const periods = this._getSortedHistoryPeriods();
+        const headerCells = PLAYER_HISTORY_COLUMNS.map(column => {
+            const isSorted = this.historySortColumn === column.key;
+            const sortClass = isSorted
+                ? (this.historySortDirection === 'asc' ? ' sort-asc' : ' sort-desc')
+                : '';
+            return `
+                <th class="sortable-header player-history-sort-header${sortClass}"
+                    data-history-sort-key="${this._escapeAttr(column.key)}"
+                    scope="col"
+                    title="Click to sort">${this._escapeHtml(column.label)}</th>
+            `;
+        }).join('');
+
+        const rowsHtml = periods.map(period => `
+            <tr>
+                <td class="history-season">${this._escapeHtml(this._value(period.season))}</td>
+                <td class="history-club">${EntityLink.render('club', period.clubId, period.clubName || '')}</td>
+                <td class="history-tournament">${EntityLink.render('tournament', period.tournamentId, period.tournamentName || '')}</td>
+                <td class="history-number">${this._escapeHtml(this._formatMatchCount(period.matchesFromStart, period.matchesFromBench))}</td>
+                <td class="history-number">${this._escapeHtml(this._value(period.goals))}</td>
+                <td class="history-number">${this._escapeHtml(this._value(period.assists))}</td>
+            </tr>
+        `).join('');
+
+        const summary = this.historySummary || { matches: 0, matchesFromBench: null, goals: 0, assists: 0 };
+        const summaryRow = `
+            <tr class="player-history-summary-row">
+                <td></td>
+                <td></td>
+                <td></td>
+                <td class="history-number">${this._escapeHtml(this._formatMatchCount(summary.matches, summary.matchesFromBench))}</td>
+                <td class="history-number">${this._escapeHtml(this._value(summary.goals))}</td>
+                <td class="history-number">${this._escapeHtml(this._value(summary.assists))}</td>
+            </tr>
+        `;
+
+        content.innerHTML = `
+            <table class="league-table player-history-table">
+                <thead>
+                    <tr>${headerCells}</tr>
+                </thead>
+                <tbody>
+                    ${rowsHtml}
+                    ${summaryRow}
+                </tbody>
+            </table>
+        `;
+    },
+
+    _getSortedHistoryPeriods() {
+        const column = this.historySortColumn;
+        const direction = this.historySortDirection === 'asc' ? 1 : -1;
+        const columnConfig = PLAYER_HISTORY_COLUMNS.find(item => item.key === column);
+        if (!columnConfig) return [...this.historyPeriods];
+
+        return [...this.historyPeriods].sort((a, b) => {
+            const comparison = this._compareHistoryValues(
+                a ? a[column] : null,
+                b ? b[column] : null,
+                columnConfig.numeric
+            );
+            if (comparison !== 0) return comparison * direction;
+
+            const seasonComparison = this._compareHistoryValues(
+                a ? a.season : null,
+                b ? b.season : null,
+                true
+            );
+            if (seasonComparison !== 0) return seasonComparison;
+
+            const clubComparison = this._compareText(a ? a.clubName : '', b ? b.clubName : '');
+            if (clubComparison !== 0) return clubComparison;
+
+            return this._compareText(a ? a.tournamentName : '', b ? b.tournamentName : '');
+        });
+    },
+
+    _compareHistoryValues(left, right, numeric) {
+        if (numeric) {
+            const leftNumber = this._toNumber(left);
+            const rightNumber = this._toNumber(right);
+            return leftNumber - rightNumber;
+        }
+        return this._compareText(left, right);
+    },
+
+    _compareText(left, right) {
+        return String(left ?? '').localeCompare(String(right ?? ''), undefined, {
+            numeric: true,
+            sensitivity: 'base'
+        });
+    },
+
+    _toNumber(value) {
+        if (value === null || value === undefined || value === '') return 0;
+        const number = Number(value);
+        return Number.isFinite(number) ? number : 0;
+    },
+
+    _value(value) {
+        return value === null || value === undefined ? '' : String(value);
+    },
+
+    sortHistory(columnKey) {
+        if (!columnKey || !PLAYER_HISTORY_COLUMNS.some(column => column.key === columnKey)) return;
+
+        if (this.historySortColumn === columnKey) {
+            this.historySortDirection = this.historySortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.historySortColumn = columnKey;
+            this.historySortDirection = 'asc';
+        }
+        this._renderHistoryTable();
+    },
+
+    _formatMatchCount(matches, matchesFromBench) {
+        const total = this._value(matches);
+        if (total === '' || matchesFromBench === null || matchesFromBench === undefined || matchesFromBench === '') {
+            return total;
+        }
+        if (this._toNumber(matchesFromBench) === 0) {
+            return total;
+        }
+        return `${total}(${this._value(matchesFromBench)})`;
+    },
+
     _formatDate(value) {
         if (!value) return '';
         const parts = String(value).split('-');
@@ -142,14 +355,13 @@ const PlayerPanel = {
         return `${parts[2]}.${parts[1]}.${parts[0]}`;
     },
 
-    _formatContractYear(value) {
-        if (!value) return '\u2014';
-        return String(value).slice(0, 4);
-    },
-
     resetState() {
         this.loadEpoch += 1;
+        this._historyRequestSeq += 1;
         this.profile = null;
+        this.historyPeriods = [];
+        this.historySummary = { matches: 0, matchesFromBench: null, goals: 0, assists: 0 };
+        this.historyLoaded = false;
         this.playerId = null;
     },
 

@@ -8,7 +8,8 @@ data class PlayerHistoryPeriodView(
     val season: Int,
     val tournamentName: String,
     val tournamentId: UUID,
-    val matches: Int,
+    val matchesFromStart: Int,
+    val matchesFromBench: Int,
     val goals: Int,
     val assists: Int,
 )
