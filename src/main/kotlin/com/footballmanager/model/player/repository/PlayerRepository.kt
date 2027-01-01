@@ -18,4 +18,8 @@ class PlayerRepository {
     fun get(ids: Collection<UUID>): Collection<Player> {
         return ids.map { players[it]!! }
     }
+
+    fun get(id: UUID): Player {
+        return players[id]!!
+    }
 }

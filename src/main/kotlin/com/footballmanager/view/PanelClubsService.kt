@@ -122,7 +122,7 @@ class PanelClubsService(
                 val contract = contractRepository.get(player.contract!!)
                 PlayerView(
                     name = player.name,
-                    age = ChronoUnit.YEARS.between(player.birthday, thisYear).toString(),
+                    age = player.age(thisYear).toString(),
                     contractExpirationDate = contract.expirationDate.toString(),
                 )
             }
