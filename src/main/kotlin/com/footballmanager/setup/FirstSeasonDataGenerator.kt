@@ -128,7 +128,7 @@ class FirstSeasonDataGenerator(
         )
         val roles = mapOf(
             role to TacticalRoleKnowledge.GREAT,
-            TacticalRole.entries.random() to TacticalRoleKnowledge.entries.random(),
+            (TacticalRole.entries - role).random() to TacticalRoleKnowledge.entries.random(),
         ).let { ConcurrentHashMap(it) }
         val player = playerService.createPlayer(
             id = playerId,

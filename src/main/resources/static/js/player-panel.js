@@ -7,6 +7,32 @@ const PLAYER_HISTORY_COLUMNS = [
     { key: 'assists', label: 'Assists', numeric: true }
 ];
 
+// Bottom-to-top, left-to-right order matching the pitch mockup.
+const PLAYER_TACTICAL_POSITIONS = [
+    { key: 'GK', left: 50, top: 93 },
+    { key: 'LD', left: 12, top: 78 },
+    { key: 'CD', left: 37, top: 78 },
+    { key: 'CD', left: 63, top: 78 },
+    { key: 'RD', left: 88, top: 78 },
+    { key: 'DM', left: 50, top: 63 },
+    { key: 'LM', left: 12, top: 48 },
+    { key: 'CM', left: 37, top: 48 },
+    { key: 'CM', left: 63, top: 48 },
+    { key: 'RM', left: 88, top: 48 },
+    { key: 'LF', left: 8, top: 32 },
+    { key: 'AM', left: 50, top: 32 },
+    { key: 'RF', left: 92, top: 32 },
+    { key: 'CF', left: 50, top: 16 }
+];
+
+const PLAYER_TACTICAL_ROLE_LEVELS = {
+    AWFUL: 'awful',
+    BAD: 'bad',
+    MEDIUM: 'medium',
+    GOOD: 'good',
+    GREAT: 'great'
+};
+
 const PlayerPanel = {
     currentTab: 'profile',
     playerId: null,
@@ -150,28 +176,55 @@ const PlayerPanel = {
 
         content.innerHTML = `
             <div class="player-profile">
-                <div class="player-profile-name">${this._escapeHtml(name)}</div>
-                <div class="player-profile-photo" aria-hidden="true"></div>
-                <div class="player-profile-block player-profile-personal">
-                    <div class="player-profile-row">
-                        <span class="player-profile-label">Age:</span>
-                        <span class="player-profile-value">${this._escapeHtml(age)}</span>
+                <div class="player-profile-info">
+                    <div class="player-profile-name">${this._escapeHtml(name)}</div>
+                    <div class="player-profile-photo" aria-hidden="true"></div>
+                    <div class="player-profile-block player-profile-personal">
+                        <div class="player-profile-row">
+                            <span class="player-profile-label">Age:</span>
+                            <span class="player-profile-value">${this._escapeHtml(age)}</span>
+                        </div>
+                        <div class="player-profile-row">
+                            <span class="player-profile-label">Birthday:</span>
+                            <span class="player-profile-value">${this._escapeHtml(birthday)}</span>
+                        </div>
                     </div>
-                    <div class="player-profile-row">
-                        <span class="player-profile-label">Birthday:</span>
-                        <span class="player-profile-value">${this._escapeHtml(birthday)}</span>
+                    <div class="player-profile-block player-profile-contract">
+                        <div class="player-profile-row">
+                            <span class="player-profile-label">Contract:</span>
+                            <span class="player-profile-value">${clubHtml}</span>
+                        </div>
+                        <div class="player-profile-row">
+                            <span class="player-profile-label">until:</span>
+                            <span class="player-profile-value">${this._escapeHtml(contractUntil)}</span>
+                        </div>
                     </div>
                 </div>
-                <div class="player-profile-block player-profile-contract">
-                    <div class="player-profile-row">
-                        <span class="player-profile-label">Contract:</span>
-                        <span class="player-profile-value">${clubHtml}</span>
-                    </div>
-                    <div class="player-profile-row">
-                        <span class="player-profile-label">until:</span>
-                        <span class="player-profile-value">${this._escapeHtml(contractUntil)}</span>
-                    </div>
-                </div>
+                ${this._renderTacticalRoles(profile.tacticalRoles)}
+            </div>
+        `;
+    },
+
+    _renderTacticalRoles(tacticalRoles) {
+        const roles = tacticalRoles && typeof tacticalRoles === 'object' ? tacticalRoles : {};
+        const hasOwn = Object.prototype.hasOwnProperty;
+        const dots = PLAYER_TACTICAL_POSITIONS.map(position => {
+            if (!hasOwn.call(roles, position.key)) return '';
+            const rawLevel = roles[position.key];
+            if (rawLevel === null || rawLevel === undefined || rawLevel === '') return '';
+
+            const level = PLAYER_TACTICAL_ROLE_LEVELS[String(rawLevel).toUpperCase()] || 'unknown';
+            const label = this._escapeAttr(`${position.key}: ${String(rawLevel)}`);
+            return `<div class="tactical-role-dot role-${level}" style="left: ${position.left}%; top: ${position.top}%;" title="${label}" aria-label="${label}"></div>`;
+        }).join('');
+
+        return `
+            <div class="player-tactical-pitch" role="img" aria-label="Tactical roles">
+                <div class="tactical-pitch-halfway"></div>
+                <div class="tactical-pitch-circle"></div>
+                <div class="tactical-pitch-box tactical-pitch-box-top"></div>
+                <div class="tactical-pitch-box tactical-pitch-box-bottom"></div>
+                ${dots}
             </div>
         `;
     },
