@@ -1,7 +1,7 @@
 package com.footballmanager.view.dto.player
 
 import com.footballmanager.model.tactic.role.TacticalRole
-import com.footballmanager.model.tactic.role.TacticalRoleKnowledge
+import com.footballmanager.view.dto.player.enums.TacticalRoleKnowledge
 import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap

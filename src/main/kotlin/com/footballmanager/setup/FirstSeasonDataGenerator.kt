@@ -8,7 +8,7 @@ import com.footballmanager.model.player.entity.Player
 import com.footballmanager.model.season.SeasonService
 import com.footballmanager.model.season.entity.Season
 import com.footballmanager.model.tactic.role.TacticalRole
-import com.footballmanager.model.tactic.role.TacticalRoleKnowledge
+import com.footballmanager.view.dto.player.enums.TacticalRoleKnowledge
 import com.footballmanager.model.tournament.TournamentService
 import com.footballmanager.model.tournament.entity.Tournament
 import com.footballmanager.time.TimeContext
@@ -127,8 +127,8 @@ class FirstSeasonDataGenerator(
             endYear = timeContext.getYear().plus(10),
         )
         val roles = mapOf(
-            role to TacticalRoleKnowledge.GREAT,
-            (TacticalRole.entries - role).random() to TacticalRoleKnowledge.entries.random(),
+            role to 20,
+            (TacticalRole.entries - role).random() to Random.nextInt(21),
         ).let { ConcurrentHashMap(it) }
         val player = playerService.createPlayer(
             id = playerId,

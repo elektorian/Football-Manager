@@ -1,7 +1,7 @@
 package com.footballmanager.model.player.entity
 
 import com.footballmanager.model.tactic.role.TacticalRole
-import com.footballmanager.model.tactic.role.TacticalRoleKnowledge
+import com.footballmanager.view.dto.player.enums.TacticalRoleKnowledge
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.*
@@ -14,7 +14,7 @@ data class Player(
     val lastName: String,
     val contracts: CopyOnWriteArraySet<UUID>,
     val birthday: LocalDate,
-    val tacticalRoles: ConcurrentHashMap<TacticalRole, TacticalRoleKnowledge>,
+    val tacticalRoles: ConcurrentHashMap<TacticalRole, Int>,
 ) {
     val name = "$lastName $firstName"
 
