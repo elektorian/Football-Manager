@@ -25,13 +25,32 @@ const PLAYER_TACTICAL_POSITIONS = [
     { key: 'CF', left: 50, top: 16 }
 ];
 
-const PLAYER_TACTICAL_ROLE_LEVELS = {
-    AWFUL: 'awful',
-    BAD: 'bad',
-    MEDIUM: 'medium',
-    GOOD: 'good',
-    GREAT: 'great'
-};
+// Port of backend TacticalRoleKnowledge.fromLevel bands (0/5/10/15/19)
+// applied to the 0..20 role knowledge scale.
+const PLAYER_TACTICAL_ROLE_LEVELS = [
+    { className: 'awful', minKnowledge: 0 },
+    { className: 'bad', minKnowledge: 5 },
+    { className: 'medium', minKnowledge: 10 },
+    { className: 'good', minKnowledge: 15 },
+    { className: 'great', minKnowledge: 19 }
+];
+
+function resolvePlayerTacticalRoleLevel(knowledge) {
+    const value = Math.max(0, Math.min(20, Number(knowledge)));
+    let level = PLAYER_TACTICAL_ROLE_LEVELS[0];
+    for (const candidate of PLAYER_TACTICAL_ROLE_LEVELS) {
+        if (value >= candidate.minKnowledge) level = candidate;
+    }
+    return level.className;
+}
+
+function extractPlayerTacticalRoleNumber(rawValue) {
+    if (rawValue === null || rawValue === undefined || rawValue === '') return null;
+    const candidate = typeof rawValue === 'object' ? rawValue.value : rawValue;
+    if (candidate === null || candidate === undefined || candidate === '') return null;
+    const value = Number(candidate);
+    return Number.isFinite(value) ? value : null;
+}
 
 const PlayerPanel = {
     currentTab: 'profile',
@@ -252,23 +271,30 @@ const PlayerPanel = {
                         </div>
                     </div>
                 </div>
-                ${this._renderTacticalRoles(profile.tacticalRoles)}
+                ${this._renderTacticalRoles(profile.tacticalRolesAbility, profile.tacticalRolesKnowledge)}
             </div>
         `;
         this._applyPendingScroll('profile');
     },
 
-    _renderTacticalRoles(tacticalRoles) {
-        const roles = tacticalRoles && typeof tacticalRoles === 'object' ? tacticalRoles : {};
+    _renderTacticalRoles(tacticalRolesAbility, tacticalRolesKnowledge) {
+        const abilities = tacticalRolesAbility && typeof tacticalRolesAbility === 'object' ? tacticalRolesAbility : {};
+        const knowledge = tacticalRolesKnowledge && typeof tacticalRolesKnowledge === 'object' ? tacticalRolesKnowledge : {};
         const hasOwn = Object.prototype.hasOwnProperty;
         const dots = PLAYER_TACTICAL_POSITIONS.map(position => {
-            if (!hasOwn.call(roles, position.key)) return '';
-            const rawLevel = roles[position.key];
-            if (rawLevel === null || rawLevel === undefined || rawLevel === '') return '';
+            if (!hasOwn.call(knowledge, position.key)) return '';
+            const knowledgeValue = extractPlayerTacticalRoleNumber(knowledge[position.key]);
+            const ability = extractPlayerTacticalRoleNumber(abilities[position.key]);
+            if (knowledgeValue === null || ability === null) return '';
 
-            const level = PLAYER_TACTICAL_ROLE_LEVELS[String(rawLevel).toUpperCase()] || 'unknown';
-            const label = this._escapeAttr(`${position.key}: ${String(rawLevel)}`);
-            return `<div class="tactical-role-dot role-${level}" style="left: ${position.left}%; top: ${position.top}%;" title="${label}" aria-label="${label}"></div>`;
+            const level = resolvePlayerTacticalRoleLevel(knowledgeValue);
+            const label = this._escapeAttr(`${position.key}: ${ability}`);
+            return `
+                <div class="tactical-role-marker" style="left: ${position.left}%; top: ${position.top}%;" title="${label}" aria-label="${label}">
+                    <div class="tactical-role-dot role-${level}"></div>
+                    <span class="tactical-role-ability">${this._escapeHtml(String(ability))}</span>
+                </div>
+            `;
         }).join('');
 
         return `

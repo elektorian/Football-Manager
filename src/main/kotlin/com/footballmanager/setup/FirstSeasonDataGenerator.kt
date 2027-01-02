@@ -132,7 +132,7 @@ class FirstSeasonDataGenerator(
             role to TacticalRoleKnowledge(20),
             (TacticalRole.entries - role).random() to TacticalRoleKnowledge(Random.nextNumber(20)),
         ).let { ConcurrentHashMap(it) }
-        val pa = Random.nextNumber(200)
+        val pa = Random.nextNumber(50, 200)
         val player = playerService.createPlayer(
             id = playerId,
             contract = contract,

@@ -41,14 +41,15 @@ class PanelPlayerService(
                     clubName = club.name,
                 )
             }
-        val tacticalRoles = player.tacticalRoles.mapValues { (k, _) -> player.roleAbility(k) }
+        val tacticalRolesAbility = player.tacticalRoles.mapValues { (k, _) -> player.roleAbility(k) }
         return PlayerProfileView(
             id = playerId,
             name = player.name,
             birthday = player.birthday,
             age = player.age(timeContext.getDate()),
             contract = contract,
-            tacticalRoles = tacticalRoles,
+            tacticalRolesAbility = tacticalRolesAbility,
+            tacticalRolesKnowledge = player.tacticalRoles,
         )
     }
 
