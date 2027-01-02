@@ -86,6 +86,27 @@ input {
     white-space: nowrap;
 }
 
+.back-btn {
+    cursor: pointer;
+    font-family: inherit;
+    line-height: 1.2;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.back-btn:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.28);
+}
+
+.back-btn:active:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.back-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
 .top-section-2 {
     flex: 1;
     min-width: 0;

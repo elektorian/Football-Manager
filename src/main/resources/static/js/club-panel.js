@@ -33,6 +33,8 @@ const ClubPanel = {
     squadLoaded: false,
     _squadRequestSeq: 0,
     _squadResize: null,
+    _restoredSquadWidths: null,
+    _pendingScroll: {},
 
     resetScheduleState() {
         this.loadEpoch += 1;
@@ -52,7 +54,76 @@ const ClubPanel = {
         this.squadSortColumn = null;
         this.squadSortDirection = 'asc';
         this.squadLoaded = false;
+        this._restoredSquadWidths = null;
         this.stopSquadColumnResize();
+    },
+
+    captureState() {
+        const squadColumnWidths = {};
+        (this.squadColumns || []).forEach(column => {
+            squadColumnWidths[column.key] = column.width;
+        });
+        return {
+            currentTab: this.currentTab,
+            squadSortColumn: this.squadSortColumn,
+            squadSortDirection: this.squadSortDirection,
+            squadColumnWidths,
+            scheduleSelectedYear: this.scheduleSelectedYear,
+            scheduleSortColumn: this.scheduleSortColumn,
+            scheduleSortDirection: this.scheduleSortDirection,
+            scroll: {
+                info: this._captureScroll('.club-info-scroll'),
+                squad: this._captureScroll('#club-squad-content'),
+                schedule: this._captureScroll('#club-schedule-content')
+            }
+        };
+    },
+
+    restoreState(snapshot) {
+        if (!snapshot || typeof snapshot !== 'object') return;
+        const validTabs = ['info', 'squad', 'schedule'];
+        const tab = validTabs.includes(snapshot.currentTab) ? snapshot.currentTab : 'info';
+        this.squadSortColumn = typeof snapshot.squadSortColumn === 'string' ? snapshot.squadSortColumn : null;
+        this.squadSortDirection = snapshot.squadSortDirection === 'desc' ? 'desc' : 'asc';
+        this._restoredSquadWidths = snapshot.squadColumnWidths && typeof snapshot.squadColumnWidths === 'object'
+            ? snapshot.squadColumnWidths
+            : null;
+        this.scheduleSortColumn = snapshot.scheduleSortColumn === 'tournament' ? 'tournament' : 'date';
+        this.scheduleSortDirection = snapshot.scheduleSortDirection === 'desc' ? 'desc' : 'asc';
+        this.scheduleSelectedYear = Number.isInteger(snapshot.scheduleSelectedYear)
+            ? snapshot.scheduleSelectedYear
+            : null;
+        this._pendingScroll = snapshot.scroll && typeof snapshot.scroll === 'object'
+            ? { ...snapshot.scroll }
+            : {};
+        this.switchTab(tab);
+    },
+
+    _notifyStateChanged() {
+        if (window.Router && typeof window.Router.saveCurrentState === 'function') {
+            window.Router.saveCurrentState();
+        }
+    },
+
+    _captureScroll(selector) {
+        const element = document.querySelector(selector);
+        if (!element) return null;
+        return { scrollTop: element.scrollTop, scrollLeft: element.scrollLeft };
+    },
+
+    _applyPendingScroll(key) {
+        const position = this._pendingScroll && this._pendingScroll[key];
+        if (!position) return;
+        const selectors = {
+            info: '.club-info-scroll',
+            squad: '#club-squad-content',
+            schedule: '#club-schedule-content'
+        };
+        const element = document.querySelector(selectors[key]);
+        if (!element) return;
+        element.scrollTop = Number(position.scrollTop) || 0;
+        element.scrollLeft = Number(position.scrollLeft) || 0;
+        delete this._pendingScroll[key];
     },
 
     init() {
@@ -149,6 +220,7 @@ const ClubPanel = {
         if (tab === 'schedule' && !this.scheduleLoaded) {
             this.loadSchedule();
         }
+        this._notifyStateChanged();
     },
 
     renderContent(clubId) {
@@ -156,6 +228,8 @@ const ClubPanel = {
         this.currentTab = 'info';
         this.resetScheduleState();
         this.resetSquadState();
+        this._pendingScroll = {};
+        this._restoredSquadWidths = null;
         return `
             <div class="club-panel" data-club-id="${clubId}">
                 <div class="club-tabs">
@@ -213,6 +287,7 @@ const ClubPanel = {
             this.clubName = data.name;
             this.updateInfoTab(data.name);
             this.renderRecentMatches(data.recentMatches);
+            this._applyPendingScroll('info');
         } catch (error) {
             console.error('[ClubPanel] Error loading club info:', error);
             const name = 'Error loading club';
@@ -295,12 +370,28 @@ const ClubPanel = {
             const data = await response.json();
             if (epoch !== this.loadEpoch || requestSeq !== this._squadRequestSeq) return;
 
+            const restoredSortColumn = this.squadSortColumn;
+            const restoredSortDirection = this.squadSortDirection;
+            const restoredWidths = this._restoredSquadWidths;
+            this._restoredSquadWidths = null;
+
             this.squadRows = this._extractSquadRows(data);
             this.squadColumns = this._buildSquadColumns(this.squadRows);
-            this.squadSortColumn = null;
-            this.squadSortDirection = 'asc';
+            if (restoredWidths) {
+                this.squadColumns.forEach(column => {
+                    const width = Number(restoredWidths[column.key]);
+                    if (Number.isFinite(width) && width >= SQUAD_MIN_COLUMN_WIDTH) {
+                        column.width = Math.round(width);
+                    }
+                });
+            }
+            this.squadSortColumn = restoredSortColumn && this.squadColumns.some(column => column.key === restoredSortColumn)
+                ? restoredSortColumn
+                : null;
+            this.squadSortDirection = restoredSortDirection === 'desc' ? 'desc' : 'asc';
             this.squadLoaded = true;
             this._renderSquadTable();
+            this._applyPendingScroll('squad');
         } catch (error) {
             if (epoch !== this.loadEpoch || requestSeq !== this._squadRequestSeq) return;
             console.error('[ClubPanel] Error loading club squad:', error);
@@ -450,6 +541,7 @@ const ClubPanel = {
             this.squadSortDirection = 'asc';
         }
         this._renderSquadTable();
+        this._notifyStateChanged();
     },
 
     startSquadColumnResize(resizer, event) {
@@ -495,6 +587,7 @@ const ClubPanel = {
         this._squadResize.resizer.classList.remove('resizing');
         this._squadResize = null;
         document.body.classList.remove('squad-column-resizing');
+        this._notifyStateChanged();
     },
 
     async loadSchedule() {
@@ -521,6 +614,7 @@ const ClubPanel = {
             this.scheduleLoaded = true;
             this._updateScheduleSelector();
             this._renderScheduleTable();
+            this._applyPendingScroll('schedule');
         } catch (error) {
             if (epoch !== this.loadEpoch || requestSeq !== this._scheduleRequestSeq) return;
             console.error('[ClubPanel] Error loading club schedule:', error);
@@ -629,6 +723,7 @@ const ClubPanel = {
             this.scheduleSortDirection = 'asc';
         }
         this._renderScheduleTable();
+        this._notifyStateChanged();
     },
 
     toggleYearDropdown() {
@@ -668,6 +763,7 @@ const ClubPanel = {
 
         this.scheduleSelectedYear = year;
         this._updateScheduleSelector();
+        this._notifyStateChanged();
         this.loadSchedule();
     },
 
@@ -694,6 +790,10 @@ const ClubPanel = {
     navigateToClub(id, name) {
         if (window.EntityLink) {
             EntityLink.navigate('club', id);
+            return;
+        }
+        if (window.Router && typeof window.Router.navigate === 'function') {
+            window.Router.navigate('club', id);
             return;
         }
         AppState.selectedClubId = id;

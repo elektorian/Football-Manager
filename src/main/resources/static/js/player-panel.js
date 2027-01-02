@@ -45,6 +45,7 @@ const PlayerPanel = {
     historySortDirection: 'desc',
     historyLoaded: false,
     _historyRequestSeq: 0,
+    _pendingScroll: {},
 
     loadEpoch: 0,
     _profileRequestSeq: 0,
@@ -78,6 +79,7 @@ const PlayerPanel = {
         this.historySortDirection = 'desc';
         this.historyLoaded = false;
         this._historyRequestSeq += 1;
+        this._pendingScroll = {};
         this.loadEpoch += 1;
 
         return `
@@ -122,6 +124,56 @@ const PlayerPanel = {
         if (tab === 'history' && !this.historyLoaded && this.playerId) {
             this.loadHistory();
         }
+        this._notifyStateChanged();
+    },
+
+    captureState() {
+        return {
+            currentTab: this.currentTab,
+            historySortColumn: this.historySortColumn,
+            historySortDirection: this.historySortDirection,
+            scroll: {
+                profile: this._captureScroll('.player-content .tab-content[data-tab="profile"]'),
+                history: this._captureScroll('.player-history-scroll')
+            }
+        };
+    },
+
+    restoreState(snapshot) {
+        if (!snapshot || typeof snapshot !== 'object') return;
+        if (snapshot.historySortColumn && PLAYER_HISTORY_COLUMNS.some(column => column.key === snapshot.historySortColumn)) {
+            this.historySortColumn = snapshot.historySortColumn;
+        }
+        this.historySortDirection = snapshot.historySortDirection === 'asc' ? 'asc' : 'desc';
+        this._pendingScroll = snapshot.scroll && typeof snapshot.scroll === 'object'
+            ? { ...snapshot.scroll }
+            : {};
+        this.switchTab(snapshot.currentTab === 'history' ? 'history' : 'profile');
+    },
+
+    _notifyStateChanged() {
+        if (window.Router && typeof window.Router.saveCurrentState === 'function') {
+            window.Router.saveCurrentState();
+        }
+    },
+
+    _captureScroll(selector) {
+        const element = document.querySelector(selector);
+        if (!element) return null;
+        return { scrollTop: element.scrollTop, scrollLeft: element.scrollLeft };
+    },
+
+    _applyPendingScroll(key) {
+        const position = this._pendingScroll && this._pendingScroll[key];
+        if (!position) return;
+        const selector = key === 'history'
+            ? '.player-history-scroll'
+            : '.player-content .tab-content[data-tab="profile"]';
+        const element = document.querySelector(selector);
+        if (!element) return;
+        element.scrollTop = Number(position.scrollTop) || 0;
+        element.scrollLeft = Number(position.scrollLeft) || 0;
+        delete this._pendingScroll[key];
     },
 
     async loadProfile() {
@@ -203,6 +255,7 @@ const PlayerPanel = {
                 ${this._renderTacticalRoles(profile.tacticalRoles)}
             </div>
         `;
+        this._applyPendingScroll('profile');
     },
 
     _renderTacticalRoles(tacticalRoles) {
@@ -322,6 +375,7 @@ const PlayerPanel = {
                 </tbody>
             </table>
         `;
+        this._applyPendingScroll('history');
     },
 
     _getSortedHistoryPeriods() {
@@ -388,6 +442,7 @@ const PlayerPanel = {
             this.historySortDirection = 'asc';
         }
         this._renderHistoryTable();
+        this._notifyStateChanged();
     },
 
     _formatMatchCount(matches, matchesFromBench) {
@@ -416,6 +471,7 @@ const PlayerPanel = {
         this.historySummary = { matches: 0, matchesFromBench: null, goals: 0, assists: 0 };
         this.historyLoaded = false;
         this.playerId = null;
+        this._pendingScroll = {};
     },
 
     _escapeHtml(text) {

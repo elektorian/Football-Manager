@@ -61,18 +61,13 @@ const EntityLink = {
             window.AppState.selectedClubId = String(entityId);
         }
 
+        if (window.Router && typeof window.Router.navigate === 'function') {
+            window.Router.navigate(route.page, String(entityId));
+            return true;
+        }
+
         if (window.location.hash.slice(1) === hash) {
-            if (window.AppState && typeof window.AppState.saveState === 'function') {
-                window.AppState.saveState();
-            }
-            if (window.Router && typeof window.Router.loadPage === 'function') {
-                window.Router.loadPage(route.page, String(entityId)).then(() => {
-                    if (route.page === 'club' && window.ClubPanel && typeof window.ClubPanel.loadClubInfo === 'function') {
-                        window.ClubPanel.clubId = String(entityId);
-                        window.ClubPanel.loadClubInfo();
-                    }
-                });
-            }
+            window.location.reload();
             return true;
         }
 

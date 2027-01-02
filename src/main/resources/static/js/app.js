@@ -11,42 +11,9 @@ const App = {
 
     renderInitialContent() {
         console.log('[App] renderInitialContent started');
-        
-        // Direct navigation to an entity route in the hash
-        const hash = window.location.hash.slice(1);
-        if (hash && hash.startsWith('club/')) {
-            const clubId = hash.split('/')[1];
-            if (clubId) {
-                AppState.selectedClubId = clubId;
-                setState('club', clubId);
-                Router.loadPage('club', clubId).then(() => {
-                    if (ClubPanel.loadClubInfo) {
-                        ClubPanel.clubId = clubId;
-                        ClubPanel.loadClubInfo();
-                    }
-                }).catch(err => console.error('[App] renderInitialContent club error:', err));
-                return;
-            }
-        }
-        if (hash && (hash === 'tournaments' || hash.startsWith('tournaments/'))) {
-            const { page, panel } = Router.parseHash();
-            setState(page, panel);
-            Router.loadPage(page, panel).catch(err => console.error('[App] renderInitialContent tournaments error:', err));
-            return;
-        }
-        if (hash && (hash === 'player' || hash.startsWith('player/'))) {
-            const { page, panel } = Router.parseHash();
-            setState(page, panel);
-            Router.loadPage(page, panel).catch(err => console.error('[App] renderInitialContent player error:', err));
-            return;
-        }
-        
-        Router.loadPage('incoming', 'incoming').then(() => {
-            console.log('[App] loadPage completed, calling loadMessages');
-            if (App.loadMessages) {
-                App.loadMessages();
-            }
-        }).catch(err => console.error('[App] renderInitialContent error:', err));
+        const { page, panel } = Router.parseHash();
+        const restoreState = Router.getInitialRestoreState();
+        Router.loadRoute(page, panel, { restoreState });
     },
 
     loadStoredState() {
@@ -55,6 +22,10 @@ const App = {
 
     bindGlobalEvents() {
         window.addEventListener('beforeunload', () => AppState.saveState());
+        const backButton = document.getElementById('back-btn');
+        if (backButton) {
+            backButton.addEventListener('click', () => Router.goBack());
+        }
     },
 
 
@@ -226,6 +197,9 @@ const App = {
 };
 
 Router.init();
+Router.registerStateProvider('club', ClubPanel);
+Router.registerStateProvider('tournaments', TournamentsPanel);
+Router.registerStateProvider('player', PlayerPanel);
 EntityLink.init();
 PanelManager.init();
 LeagueTable.init();

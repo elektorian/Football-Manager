@@ -17,6 +17,8 @@ const TournamentsPanel = {
     loadEpoch: 0,
     _scheduleRequestSeq: 0,
     _leagueRequestSeq: 0,
+    _pendingRestore: null,
+    _pendingScroll: {},
 
     resetState() {
         this.loadEpoch += 1;
@@ -28,7 +30,50 @@ const TournamentsPanel = {
         this.scheduleSelectedYear = null;
         this.scheduleStages = [];
         this.scheduleSelectedStage = null;
+        this._pendingRestore = null;
+        this._pendingScroll = {};
         this.closeDropdown();
+    },
+
+    captureState() {
+        return {
+            currentTab: this.currentTab,
+            leagueSelectedYear: this.leagueSelectedYear,
+            scheduleSelectedYear: this.scheduleSelectedYear,
+            scheduleSelectedStage: this.scheduleSelectedStage,
+            scroll: {
+                table: this._captureScroll('#league-table-wrapper'),
+                schedule: this._captureScroll('#schedule-content')
+            }
+        };
+    },
+
+    restoreState(snapshot) {
+        if (!snapshot || typeof snapshot !== 'object') return;
+        this._pendingRestore = snapshot;
+    },
+
+    _notifyStateChanged() {
+        if (window.Router && typeof window.Router.saveCurrentState === 'function') {
+            window.Router.saveCurrentState();
+        }
+    },
+
+    _captureScroll(selector) {
+        const element = document.querySelector(selector);
+        if (!element) return null;
+        return { scrollTop: element.scrollTop, scrollLeft: element.scrollLeft };
+    },
+
+    _applyPendingScroll(key) {
+        const position = this._pendingScroll && this._pendingScroll[key];
+        if (!position) return;
+        const selector = key === 'table' ? '#league-table-wrapper' : '#schedule-content';
+        const element = document.querySelector(selector);
+        if (!element) return;
+        element.scrollTop = Number(position.scrollTop) || 0;
+        element.scrollLeft = Number(position.scrollLeft) || 0;
+        delete this._pendingScroll[key];
     },
 
     init() {
@@ -103,24 +148,28 @@ const TournamentsPanel = {
     switchTab(tab) {
         this.currentTab = tab;
 
+        const panel = document.querySelector('.tournaments-panel');
+        if (!panel) return;
+
         // Update tab button styles
-        document.querySelectorAll('.tab-btn').forEach(btn => {
+        panel.querySelectorAll('.tab-btn').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.tab === tab);
         });
 
         // Show/hide tab content
-        document.querySelectorAll('.tab-content').forEach(content => {
+        panel.querySelectorAll('.tab-content').forEach(content => {
             const contentTab = content.dataset.tab;
             content.style.display = contentTab === tab ? 'block' : 'none';
         });
 
         // Load schedule data lazily on first switch
-        const scheduleContent = document.querySelector('[data-tab="schedule"]');
-        if (tab === 'schedule' && !scheduleContent.dataset.loaded) {
+        const scheduleContent = panel.querySelector('.tab-content[data-tab="schedule"]');
+        if (tab === 'schedule' && scheduleContent && !scheduleContent.dataset.loaded) {
             this.loadScheduleData().then(() => {
                 scheduleContent.dataset.loaded = 'true';
             });
         }
+        this._notifyStateChanged();
     },
 
     renderContent(tournamentId) {
@@ -175,22 +224,53 @@ const TournamentsPanel = {
         const panelContent = document.getElementById('panel-content');
         if (!panelContent) return;
 
-        // Entering the Tournaments panel always starts from backend defaults
+        const restore = this._pendingRestore && typeof this._pendingRestore === 'object'
+            ? this._pendingRestore
+            : null;
         this.resetState();
         const epoch = this.loadEpoch;
+        this._pendingScroll = restore && restore.scroll && typeof restore.scroll === 'object'
+            ? { ...restore.scroll }
+            : {};
+
+        let restoredTab = 'league-info';
+        if (restore) {
+            if (['league-info', 'table', 'schedule'].includes(restore.currentTab)) {
+                restoredTab = restore.currentTab;
+            }
+            const restoredYear = Number.isInteger(restore.scheduleSelectedYear)
+                ? restore.scheduleSelectedYear
+                : null;
+            const restoredLeagueYear = Number.isInteger(restore.leagueSelectedYear)
+                ? restore.leagueSelectedYear
+                : restoredYear;
+            const restoredStage = Number.isInteger(restore.scheduleSelectedStage)
+                ? restore.scheduleSelectedStage
+                : null;
+            this.scheduleSelectedYear = restoredYear;
+            this.scheduleSelectedStage = restoredStage;
+            this.leagueSelectedYear = restoredLeagueYear;
+        }
 
         panelContent.innerHTML = this.renderContent(tournamentId);
+        const scheduleContent = panelContent.querySelector('.tab-content[data-tab="schedule"]');
+        if (scheduleContent) {
+            scheduleContent.dataset.loaded = 'true';
+        }
+        this.switchTab(restoredTab);
 
-        // Load league table data (no year -> backend default season)
+        // Load league table data (restored year or backend default season)
         const leagueSeq = ++this._leagueRequestSeq;
-        const leagueResponse = await this._fetchLeagueData(tournamentId);
+        const leagueResponse = await this._fetchLeagueData(tournamentId, this.leagueSelectedYear);
         if (epoch !== this.loadEpoch || leagueSeq !== this._leagueRequestSeq) return;
+        if (!document.querySelector('.tournaments-panel')) return;
         if (leagueResponse) {
             this.leagueLeagueData = leagueResponse.leagueData;
 
             const leagueWrapper = document.getElementById('league-table-wrapper');
             if (leagueWrapper) {
                 leagueWrapper.innerHTML = LeagueTable.render(this.leagueLeagueData);
+                this._applyPendingScroll('table');
             }
         } else {
             const leagueWrapper = document.getElementById('league-table-wrapper');
@@ -199,13 +279,13 @@ const TournamentsPanel = {
             }
         }
 
-        // Load schedule data (no year/stage -> backend defaults)
+        // Load schedule data (restored year/stage or backend defaults)
         this.loadScheduleData().then(() => {
             if (epoch !== this.loadEpoch) return;
 
-            const scheduleContent = document.querySelector('[data-tab="schedule"]');
-            if (scheduleContent) {
-                scheduleContent.dataset.loaded = 'true';
+            const currentScheduleContent = document.querySelector('.tournaments-panel .tab-content[data-tab="schedule"]');
+            if (currentScheduleContent) {
+                currentScheduleContent.dataset.loaded = 'true';
             }
         });
     },
@@ -229,11 +309,15 @@ const TournamentsPanel = {
 
         this._updateScheduleSelectors();
         this._renderScheduleMatches(data.matches);
+        this._notifyStateChanged();
     },
 
-    async _fetchLeagueData(tournamentId) {
+    async _fetchLeagueData(tournamentId, year = null) {
         try {
-            const response = await fetch(`/panels/tournaments/league/${tournamentId}`);
+            const query = year !== null && year !== undefined
+                ? `?year=${encodeURIComponent(year)}`
+                : '';
+            const response = await fetch(`/panels/tournaments/league/${tournamentId}${query}`);
             if (!response.ok) return null;
             const leagueData = await response.json();
             return { leagueData };
@@ -380,6 +464,7 @@ const TournamentsPanel = {
         this.scheduleSelectedYear = year;
         this.leagueSelectedYear = year;
         this._updateScheduleSelectors();
+        this._notifyStateChanged();
         if (!changed) return;
 
         this._loadLeagueTableForYear(year);
@@ -391,6 +476,7 @@ const TournamentsPanel = {
 
         this.scheduleSelectedStage = stage;
         this._updateScheduleSelectors();
+        this._notifyStateChanged();
         this._fetchScheduleForCurrentSelection();
     },
 
@@ -429,6 +515,7 @@ const TournamentsPanel = {
         }).join('');
 
         contentEl.innerHTML = `<div class="match-rows">${rowsHtml}</div>`;
+        this._applyPendingScroll('schedule');
     },
 
     _formatDate(dateStr) {
@@ -538,6 +625,7 @@ const TournamentsPanel = {
             const leagueData = await response.json();
             if (epoch !== this.loadEpoch || requestSeq !== this._leagueRequestSeq) return;
             wrapper.innerHTML = LeagueTable.render(leagueData);
+            this._applyPendingScroll('table');
         } catch (error) {
             if (epoch !== this.loadEpoch || requestSeq !== this._leagueRequestSeq) return;
             console.error('[TournamentsPanel] Error loading league table:', error);
