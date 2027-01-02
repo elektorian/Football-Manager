@@ -19,9 +19,9 @@ const PLAYER_TACTICAL_POSITIONS = [
     { key: 'CM', left: 37, top: 48 },
     { key: 'CM', left: 63, top: 48 },
     { key: 'RM', left: 88, top: 48 },
-    { key: 'LF', left: 8, top: 32 },
+    { key: 'LF', left: 12, top: 32 },
     { key: 'AM', left: 50, top: 32 },
-    { key: 'RF', left: 92, top: 32 },
+    { key: 'RF', left: 88, top: 32 },
     { key: 'CF', left: 50, top: 16 }
 ];
 
