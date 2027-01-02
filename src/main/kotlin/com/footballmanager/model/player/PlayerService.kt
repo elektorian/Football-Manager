@@ -23,6 +23,8 @@ class PlayerService(
         birthDate: LocalDate,
         contract: Contract,
         tacticalRoles: ConcurrentHashMap<TacticalRole, Int>,
+        ca: Int,
+        pa: Int,
     ): Player {
         val player = Player(
             id = id,
@@ -31,6 +33,8 @@ class PlayerService(
             contracts = CopyOnWriteArraySet<UUID>().apply { add(contract.id) },
             birthday = birthDate,
             tacticalRoles = tacticalRoles,
+            ca = ca,
+            pa = pa,
         )
         contractRepository.addContract(contract)
         playerRepository.addPlayer(player)

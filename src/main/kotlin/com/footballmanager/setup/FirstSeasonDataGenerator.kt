@@ -12,6 +12,7 @@ import com.footballmanager.view.dto.player.enums.TacticalRoleKnowledge
 import com.footballmanager.model.tournament.TournamentService
 import com.footballmanager.model.tournament.entity.Tournament
 import com.footballmanager.time.TimeContext
+import com.footballmanager.utils.nextNumber
 import jakarta.annotation.PostConstruct
 import org.springframework.stereotype.Component
 import java.time.LocalDate
@@ -130,6 +131,7 @@ class FirstSeasonDataGenerator(
             role to 20,
             (TacticalRole.entries - role).random() to Random.nextInt(21),
         ).let { ConcurrentHashMap(it) }
+        val pa = Random.nextNumber(201)
         val player = playerService.createPlayer(
             id = playerId,
             contract = contract,
@@ -137,6 +139,8 @@ class FirstSeasonDataGenerator(
             lastName = lastName,
             birthDate = LocalDate.now().minusYears(20),
             tacticalRoles = roles,
+            ca = Random.nextNumber(pa),
+            pa = pa,
         )
         return player
     }

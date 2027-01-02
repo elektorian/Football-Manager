@@ -15,10 +15,16 @@ data class Player(
     val contracts: CopyOnWriteArraySet<UUID>,
     val birthday: LocalDate,
     val tacticalRoles: ConcurrentHashMap<TacticalRole, Int>,
+    val ca: Int,
+    val pa: Int,
 ) {
     val name = "$lastName $firstName"
 
     fun age(currentDate: LocalDate): Int {
         return ChronoUnit.YEARS.between(birthday, currentDate).toInt()
+    }
+
+    fun roleAbility(role: TacticalRole): Int {
+        return tacticalRoles[role]?.toDouble()?.let { ((20 - it) / 2 + it) / 20 * ca  }?.toInt() ?: 0
     }
 }
