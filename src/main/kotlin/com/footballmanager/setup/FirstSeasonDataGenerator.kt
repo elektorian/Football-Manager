@@ -5,10 +5,11 @@ import com.footballmanager.model.club.entity.Club
 import com.footballmanager.model.player.PlayerService
 import com.footballmanager.model.player.entity.Contract
 import com.footballmanager.model.player.entity.Player
+import com.footballmanager.model.player.entity.PlayerAbility
 import com.footballmanager.model.season.SeasonService
 import com.footballmanager.model.season.entity.Season
 import com.footballmanager.model.tactic.role.TacticalRole
-import com.footballmanager.view.dto.player.enums.TacticalRoleKnowledge
+import com.footballmanager.model.tactic.role.TacticalRoleKnowledge
 import com.footballmanager.model.tournament.TournamentService
 import com.footballmanager.model.tournament.entity.Tournament
 import com.footballmanager.time.TimeContext
@@ -16,7 +17,7 @@ import com.footballmanager.utils.nextNumber
 import jakarta.annotation.PostConstruct
 import org.springframework.stereotype.Component
 import java.time.LocalDate
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.random.Random
@@ -128,10 +129,10 @@ class FirstSeasonDataGenerator(
             endYear = timeContext.getYear().plus(10),
         )
         val roles = mapOf(
-            role to 20,
-            (TacticalRole.entries - role).random() to Random.nextInt(21),
+            role to TacticalRoleKnowledge(20),
+            (TacticalRole.entries - role).random() to TacticalRoleKnowledge(Random.nextNumber(20)),
         ).let { ConcurrentHashMap(it) }
-        val pa = Random.nextNumber(201)
+        val pa = Random.nextNumber(200)
         val player = playerService.createPlayer(
             id = playerId,
             contract = contract,
@@ -139,8 +140,8 @@ class FirstSeasonDataGenerator(
             lastName = lastName,
             birthDate = LocalDate.now().minusYears(20),
             tacticalRoles = roles,
-            ca = Random.nextNumber(pa),
-            pa = pa,
+            ca = PlayerAbility(Random.nextNumber(pa)),
+            pa = PlayerAbility(pa),
         )
         return player
     }

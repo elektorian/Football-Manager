@@ -13,10 +13,8 @@ import com.footballmanager.view.dto.player.PlayerContractView
 import com.footballmanager.view.dto.player.PlayerHistoryPeriodView
 import com.footballmanager.view.dto.player.PlayerHistoryView
 import com.footballmanager.view.dto.player.PlayerProfileView
-import com.footballmanager.view.dto.player.enums.TacticalRoleKnowledge
 import org.springframework.stereotype.Service
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
+import java.util.*
 
 @Service
 class PanelPlayerService(
@@ -43,9 +41,7 @@ class PanelPlayerService(
                     clubName = club.name,
                 )
             }
-        val tacticalRoles = player.tacticalRoles
-            .mapValues { TacticalRoleKnowledge.fromLevel(it.value) }
-            .let { ConcurrentHashMap(it) }
+        val tacticalRoles = player.tacticalRoles.mapValues { (k, _) -> player.roleAbility(k) }
         return PlayerProfileView(
             id = playerId,
             name = player.name,

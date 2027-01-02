@@ -2,9 +2,11 @@ package com.footballmanager.model.player
 
 import com.footballmanager.model.player.entity.Contract
 import com.footballmanager.model.player.entity.Player
+import com.footballmanager.model.player.entity.PlayerAbility
 import com.footballmanager.model.player.repository.ContractRepository
 import com.footballmanager.model.player.repository.PlayerRepository
 import com.footballmanager.model.tactic.role.TacticalRole
+import com.footballmanager.model.tactic.role.TacticalRoleKnowledge
 import org.springframework.stereotype.Service
 import java.time.LocalDate
 import java.util.UUID
@@ -22,9 +24,9 @@ class PlayerService(
         lastName: String,
         birthDate: LocalDate,
         contract: Contract,
-        tacticalRoles: ConcurrentHashMap<TacticalRole, Int>,
-        ca: Int,
-        pa: Int,
+        tacticalRoles: ConcurrentHashMap<TacticalRole, TacticalRoleKnowledge>,
+        ca: PlayerAbility,
+        pa: PlayerAbility,
     ): Player {
         val player = Player(
             id = id,
