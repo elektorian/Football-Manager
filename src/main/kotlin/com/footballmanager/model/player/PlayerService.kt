@@ -4,10 +4,13 @@ import com.footballmanager.model.player.entity.Contract
 import com.footballmanager.model.player.entity.Player
 import com.footballmanager.model.player.repository.ContractRepository
 import com.footballmanager.model.player.repository.PlayerRepository
+import com.footballmanager.model.tactic.role.TacticalRole
+import com.footballmanager.model.tactic.role.TacticalRoleKnowledge
 import com.footballmanager.model.tournament.entity.Tournament
 import org.springframework.stereotype.Service
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 
 @Service
@@ -21,6 +24,7 @@ class PlayerService(
         lastName: String,
         birthDate: LocalDate,
         contract: Contract,
+        tacticalRoles: ConcurrentHashMap<TacticalRole, TacticalRoleKnowledge>,
     ): Player {
         val player = Player(
             id = id,
@@ -28,6 +32,7 @@ class PlayerService(
             lastName = lastName,
             contracts = CopyOnWriteArraySet<UUID>().apply { add(contract.id) },
             birthday = birthDate,
+            tacticalRoles = tacticalRoles,
         )
         contractRepository.addContract(contract)
         playerRepository.addPlayer(player)

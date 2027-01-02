@@ -7,6 +7,8 @@ import com.footballmanager.model.player.entity.Contract
 import com.footballmanager.model.player.entity.Player
 import com.footballmanager.model.season.SeasonService
 import com.footballmanager.model.season.entity.Season
+import com.footballmanager.model.tactic.role.TacticalRole
+import com.footballmanager.model.tactic.role.TacticalRoleKnowledge
 import com.footballmanager.model.tournament.TournamentService
 import com.footballmanager.model.tournament.entity.Tournament
 import com.footballmanager.time.TimeContext
@@ -14,7 +16,9 @@ import jakarta.annotation.PostConstruct
 import org.springframework.stereotype.Component
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
+import kotlin.random.Random
 
 @Component
 class FirstSeasonDataGenerator(
@@ -82,7 +86,13 @@ class FirstSeasonDataGenerator(
 
     private fun createClub(name: String): Club {
         val clubId = UUID.randomUUID()
-        val contracts = (1..20).mapTo(CopyOnWriteArraySet()) { i -> generatePlayer(clubId, i).contracts.last() }
+        val contracts = TacticalRole.entries.let { it + it }.sorted().mapTo(CopyOnWriteArraySet()) { role ->
+            generatePlayer(
+                club = clubId,
+                lastName = "$role-${Random.nextInt(10)}",
+                role = role,
+            ).contracts.last()
+        }
         val club = clubService.createClub(
             id = clubId,
             name = name,
@@ -105,7 +115,8 @@ class FirstSeasonDataGenerator(
 
     private fun generatePlayer(
         club: UUID,
-        i: Int,
+        lastName: String,
+        role: TacticalRole,
     ): Player {
         val playerId = UUID.randomUUID()
         val contract = Contract(
@@ -115,12 +126,17 @@ class FirstSeasonDataGenerator(
             startYear = timeContext.getYear(),
             endYear = timeContext.getYear().plus(10),
         )
+        val roles = mapOf(
+            role to TacticalRoleKnowledge.GREAT,
+            TacticalRole.entries.random() to TacticalRoleKnowledge.entries.random(),
+        ).let { ConcurrentHashMap(it) }
         val player = playerService.createPlayer(
             id = playerId,
             contract = contract,
             firstName = "Ivan",
-            lastName = i.toString(),
+            lastName = lastName,
             birthDate = LocalDate.now().minusYears(20),
+            tacticalRoles = roles,
         )
         return player
     }

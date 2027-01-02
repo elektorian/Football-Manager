@@ -1,7 +1,10 @@
 package com.footballmanager.view.dto.player
 
+import com.footballmanager.model.tactic.role.TacticalRole
+import com.footballmanager.model.tactic.role.TacticalRoleKnowledge
 import java.time.LocalDate
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 data class PlayerProfileView(
     val id: UUID,
@@ -9,4 +12,5 @@ data class PlayerProfileView(
     val birthday: LocalDate,
     val age: Int,
     val contract: PlayerContractView?,
+    val tacticalRoles: ConcurrentHashMap<TacticalRole, TacticalRoleKnowledge>,
 )

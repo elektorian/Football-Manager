@@ -47,6 +47,7 @@ class PanelPlayerService(
             birthday = player.birthday,
             age = player.age(timeContext.getDate()),
             contract = contract,
+            tacticalRoles = player.tacticalRoles,
         )
     }
 
